@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Drawing set">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dcefe4"/><stop offset="1" stop-color="#f0f7f3"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="140" r="130" fill="#f0a733" opacity=".18"/>
+  <g transform="rotate(-18 400 340)">
+    <rect x="180" y="300" width="400" height="46" rx="8" fill="#f0a733"/>
+    <rect x="180" y="300" width="400" height="14" rx="7" fill="#f8c46e"/>
+    <path d="M580 300l70 23-70 23z" fill="#f0f7f3"/>
+    <path d="M650 323l-28 9 28 9 14-9z" fill="#173b2d"/>
+  </g>
+  <g transform="rotate(12 400 380)">
+    <rect x="220" y="380" width="360" height="52" rx="8" fill="#246f51"/>
+    <g fill="#8cc6a8">
+      <rect x="250" y="380" width="4" height="18"/><rect x="280" y="380" width="4" height="26"/><rect x="310" y="380" width="4" height="18"/><rect x="340" y="380" width="4" height="30"/><rect x="370" y="380" width="4" height="18"/><rect x="400" y="380" width="4" height="26"/><rect x="430" y="380" width="4" height="18"/><rect x="460" y="380" width="4" height="30"/><rect x="490" y="380" width="4" height="18"/><rect x="520" y="380" width="4" height="26"/>
+    </g>
+  </g>
+</svg>

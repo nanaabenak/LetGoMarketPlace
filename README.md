@@ -1,0 +1,212 @@
+# UMaT Exchange
+
+A campus marketplace where students at the University of Mines and Technology
+(UMaT) can sell or give away textbooks, electronics, calculators, furniture and
+other useful items. Buyers browse the marketplace and start a WhatsApp chat with
+the seller — there are no payments, delivery or in-app chat in this MVP.
+
+Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
+**Tailwind CSS v4**, **PostgreSQL** and **Prisma**.
+
+---
+
+## Features
+
+- **Accounts** — registration, sign-in, sign-out, password reset, optional email
+  verification, profile and avatar, password change. Passwords are hashed with
+  Argon2id and sessions are opaque, database-backed tokens.
+- **Listings** — up to 5 photos per listing, title, description, category,
+  condition, sale or free, collection location and status
+  (Available / Reserved / Sold). Server-side image type, size and count checks.
+- **Marketplace** — homepage highlights, browse with search, category, type,
+  condition and price filters, sorting and pagination.
+- **Favourites** — save items, deduplicated per student, with a saved-items page.
+- **WhatsApp contact** — the seller's number is never rendered on the page. A
+  signed-in buyer clicks "Chat with seller", the server checks eligibility and
+  returns a `wa.me` link with a pre-filled message. Contact is disabled for sold
+  or removed listings, suspended sellers and sellers who opted out.
+- **Seller dashboard** — listing statistics, status changes (mark sold, reserve,
+  relist), edit and delete.
+- **Buyer dashboard** — saved items and recent activity.
+- **Moderation** — admin overview, reports queue, listing removal, user
+  suspension/deactivation, and an append-only audit log.
+- **Safety and privacy** — Zod validation on every mutation, server-side
+  authorization, CSRF-resistant server actions, rate limiting, CSP and security
+  headers, safe image storage keys, no public admin route and no hardcoded
+  administrator password.
+
+## Quick start (local)
+
+### 1. Prerequisites
+
+- Node.js 20+ (developed on Node 24)
+- PostgreSQL 14+ running locally
+- npm 10+
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+> If your npm version blocks lifecycle scripts, run `npm rebuild @node-rs/argon2`
+> and `npx prisma generate` once after installing.
+
+### 3. Create the database and role
+
+```bash
+sudo -u postgres psql <<'SQL'
+CREATE ROLE umat_app LOGIN PASSWORD 'umat_local_dev' CREATEDB;
+CREATE DATABASE umat_exchange OWNER umat_app;
+CREATE DATABASE umat_exchange_test OWNER umat_app;
+SQL
+```
+
+`CREATEDB` is needed only so Prisma can create a shadow database during
+`prisma migrate dev`. Remove it in production (use `prisma migrate deploy`).
+
+### 4. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Set `DATABASE_URL` to your local database. For the demo data, also set:
+
+```dotenv
+SEED_DEMO="true"
+DEMO_PASSWORD="Demo1234!"
+```
+
+The default local upload driver writes to `./uploads`, which is git-ignored.
+
+### 5. Apply migrations and seed
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
+
+The seed always creates the categories from `src/config/app.ts`. When
+`SEED_DEMO=true` it also creates three demo students, twelve listings, two saved
+items and one open report. Demo accounts use the password in `DEMO_PASSWORD`:
+
+| Account | Email |
+| --- | --- |
+| Ama Mensah | `ama@demo.umat.local` |
+| Kofi Boateng | `kofi@demo.umat.local` |
+| Akosua Owusu | `akosua@demo.umat.local` |
+
+Demo images live in `public/demo/` and are plain SVGs, so no external service is
+needed locally. Never seed demo data into production.
+
+### 6. Create an administrator
+
+Administrators are **never** created through a public route or hardcoded
+password. Use the CLI:
+
+```bash
+# Interactive (prompts for name, email, password)
+npm run create-admin
+
+# Or non-interactive
+ADMIN_NAME="Platform Administrator" \
+ADMIN_EMAIL="admin@your-university.edu" \
+ADMIN_PASSWORD="a-long-unique-password" \
+npm run create-admin
+```
+
+The script upserts the account with role `ADMIN` and prints a generated password
+once if `ADMIN_PASSWORD` is not provided. Sign in and open `/admin`. Change the
+password after first use.
+
+### 7. Run the app
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Generate Prisma client and build for production |
+| `npm start` | Run the production build |
+| `npm run typecheck` | TypeScript without emitting files |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright browser tests (seeds demo data first) |
+| `npm run db:migrate` | Create/apply a migration in development |
+| `npm run db:deploy` | Apply migrations in production |
+| `npm run db:seed` | Seed categories and optional demo data |
+| `npm run db:studio` | Open Prisma Studio |
+| `npm run create-admin` | Create or promote an administrator |
+| `npm run cleanup:uploads` | Delete orphaned local uploads (cron-friendly) |
+
+## Testing
+
+```bash
+npm run typecheck
+npm run lint
+npm test          # unit tests: validation, phone/WhatsApp, filters, permissions
+npm run test:e2e  # requires Chromium: npx playwright install chromium
+```
+
+Stop `npm run dev` before running E2E: Next.js 16 allows only one dev server per
+project directory, and Playwright starts its own on port 3100. The E2E suite
+reseeds the local database, creates a known administrator
+(`admin@demo.umat.local` / `AdminDemo1234!`) and exercises registration, login,
+marketplace search, favourites, WhatsApp contact, listing create/edit/sold/delete,
+admin moderation, authorization boundaries and mobile layout. **Never point E2E
+tests at a production database.** Override the base URL with `E2E_BASE_URL` and
+the admin password with `E2E_ADMIN_PASSWORD`.
+
+To run the browser suite against an already-built production server instead,
+build and start it on another port, then point Playwright at it:
+
+```bash
+npm run build
+PORT=3200 npm start &
+E2E_BASE_URL=http://localhost:3200 npx playwright test
+```
+
+## Configuration and rebranding
+
+Most institution-specific behaviour lives in `src/config/app.ts`: name,
+institution, contact email, brand palette, categories, limits and safety copy.
+Environment variables can override the public name, contact email and base URL
+without rebuilding. See `.env.example` for every supported variable.
+
+To adapt the marketplace for another campus:
+
+1. Update `appConfig` (name, institution, palette, categories).
+2. Replace `public/logo.svg` and `public/icon.svg`.
+3. Update defaults in `.env.example` and deployment docs.
+4. Re-run `npm run db:seed` so category rows match the config.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) — data model, request flows, security.
+- [AWS deployment](docs/AWS_DEPLOYMENT.md) — EC2 + RDS + S3 + CloudWatch + Nginx.
+- [User guide](docs/USER_GUIDE.md) — student and administrator walkthrough.
+
+## Deployment summary
+
+The production target is a single EC2 instance running the Next.js standalone
+server behind Nginx, an RDS PostgreSQL instance, S3 for images and CloudWatch for
+logs and alarms. The full walkthrough — including IAM, TLS, backups and updates —
+is in [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md).
+
+## Out of scope for the MVP
+
+Payments, escrow, delivery, in-app chat, swaps, lending, auctions,
+subscriptions, AI recommendations and native mobile apps. WhatsApp is the only
+contact channel; the platform never processes money.
+
+## Licence
+
+Private project for UMaT. Add a licence appropriate to your institution before
+publishing publicly.
