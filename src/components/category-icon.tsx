@@ -1,13 +1,18 @@
 import {
   Armchair,
+  Baby,
   BookOpen,
   Calculator,
+  Car,
   CookingPot,
   Dumbbell,
+  Gamepad2,
+  House,
   Laptop,
   Package,
   Pencil,
   Shirt,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,6 +27,11 @@ const ICONS: Record<string, LucideIcon> = {
   Dumbbell,
   Pencil,
   Package,
+  Smartphone,
+  House,
+  Car,
+  Gamepad2,
+  Baby,
 };
 
 export function CategoryIcon({

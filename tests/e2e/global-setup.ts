@@ -35,16 +35,16 @@ export default async function globalSetup(): Promise<void> {
     });
 
     await prisma.user.upsert({
-      where: { email: "admin@demo.umat.local" },
+      where: { email: "admin@demo.letgo.local" },
       update: { passwordHash, role: "ADMIN", status: "ACTIVE", emailVerifiedAt: new Date() },
       create: {
         name: "E2E Administrator",
-        email: "admin@demo.umat.local",
+        email: "admin@demo.letgo.local",
         passwordHash,
         role: "ADMIN",
         status: "ACTIVE",
         emailVerifiedAt: new Date(),
-        institution: "University of Mines and Technology",
+        institution: "Brooklyn, NY",
       },
     });
   } finally {

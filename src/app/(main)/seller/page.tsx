@@ -159,7 +159,7 @@ export default async function SellerPage({ searchParams }: PageProps) {
               }
               description={
                 activeFilter === "all"
-                  ? "Turn things you no longer use into cash — or pass them on for free to another student."
+                  ? "Turn things you no longer use into cash — or pass them on for free to someone who needs them."
                   : "Try another filter or create a new listing."
               }
               action={

@@ -2,12 +2,12 @@ import { expect, type Page } from "@playwright/test";
 
 export const DEMO_PASSWORD = "Demo1234!";
 export const DEMO_USERS = {
-  ama: "ama@demo.umat.local",
-  kofi: "kofi@demo.umat.local",
-  akosua: "akosua@demo.umat.local",
+  alex: "alex@demo.letgo.local",
+  maria: "maria@demo.letgo.local",
+  sam: "sam@demo.letgo.local",
 } as const;
 export const ADMIN = {
-  email: "admin@demo.umat.local",
+  email: "admin@demo.letgo.local",
   password: "AdminDemo1234!",
 } as const;
 
@@ -43,7 +43,7 @@ export async function signOut(page: Page): Promise<void> {
 }
 
 export function uniqueEmail(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10_000)}@demo.umat.local`;
+  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 10_000)}@demo.letgo.local`;
 }
 
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {

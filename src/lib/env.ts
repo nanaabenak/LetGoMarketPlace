@@ -56,5 +56,5 @@ export function emailDriverName(): "console" | "smtp" {
 }
 
 export function appName(): string {
-  return process.env.NEXT_PUBLIC_APP_NAME || "UMaT Exchange";
+  return process.env.NEXT_PUBLIC_APP_NAME || "LetGo";
 }

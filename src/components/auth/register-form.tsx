@@ -5,7 +5,6 @@ import { useActionState } from "react";
 import { MessageCircle } from "lucide-react";
 import { registerAction } from "@/actions/auth";
 import { initialFormState, firstFieldError } from "@/lib/forms";
-import { appConfig } from "@/config/app";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox, Field, inputClassName } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -37,7 +36,7 @@ export function RegisterForm() {
             required
             minLength={2}
             maxLength={80}
-            placeholder="e.g. Ama Mensah"
+            placeholder="e.g. Alex Carter"
             className={cn(inputClassName, "h-11")}
             aria-invalid={Boolean(firstFieldError(state, "name"))}
           />
@@ -64,16 +63,17 @@ export function RegisterForm() {
         </Field>
 
         <Field
-          label="Institution"
+          label="Location"
           htmlFor="institution"
           error={firstFieldError(state, "institution")}
+          hint="Your city or area, so buyers know roughly where you are."
           className="sm:col-span-2"
         >
           <input
             id="institution"
             name="institution"
             type="text"
-            defaultValue={appConfig.institution}
+            placeholder="e.g. Brooklyn, NY"
             maxLength={160}
             className={cn(inputClassName, "h-11")}
             aria-invalid={Boolean(firstFieldError(state, "institution"))}
@@ -126,7 +126,7 @@ export function RegisterForm() {
           label="WhatsApp number"
           htmlFor="whatsappNumber"
           error={firstFieldError(state, "whatsappNumber")}
-          hint="Ghana numbers can be entered as 024 412 3456. International numbers need a country code."
+          hint="Use international format with a country code, e.g. +1 415 555 0101."
         >
           <div className="relative">
             <MessageCircle
@@ -139,7 +139,7 @@ export function RegisterForm() {
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="024 412 3456"
+              placeholder="+1 415 555 0101"
               className={cn(inputClassName, "h-11 pl-9")}
               aria-invalid={Boolean(firstFieldError(state, "whatsappNumber"))}
             />
@@ -164,7 +164,7 @@ export function RegisterForm() {
 
       <p className="text-xs leading-relaxed text-muted">
         By creating an account you agree to keep listings honest and to follow the
-        campus marketplace safety guidance. You can delete your listings at any time.
+        marketplace safety guidance. You can delete your listings at any time.
       </p>
 
       <SubmitButton size="lg" className="w-full" pendingText="Creating account…">

@@ -124,7 +124,7 @@ export function ListingForm({
                     For sale
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-muted">
-                    Set a price in Ghana cedis.
+                    Set your asking price.
                   </span>
                 </span>
               </label>
@@ -151,7 +151,7 @@ export function ListingForm({
                     Free giveaway
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-muted">
-                    Pass it on to another student.
+                    Pass it on to someone who needs it.
                   </span>
                 </span>
               </label>
@@ -163,7 +163,7 @@ export function ListingForm({
             htmlFor="title"
             required
             error={firstFieldError(state, "title")}
-            hint="Be specific: e.g. “Casio FX-991EX scientific calculator”."
+            hint="Be specific: e.g. “iPhone 13 128GB, unlocked, excellent condition”."
           >
             <input
               id="title"
@@ -205,7 +205,7 @@ export function ListingForm({
 
             {listingType === "SALE" ? (
               <Field
-                label="Price (GH₵)"
+                label="Price ($)"
                 htmlFor="price"
                 required
                 error={firstFieldError(state, "price")}
@@ -213,7 +213,7 @@ export function ListingForm({
               >
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">
-                    GH₵
+                    $
                   </span>
                   <input
                     id="price"
@@ -302,7 +302,7 @@ export function ListingForm({
             htmlFor="collectionLocation"
             required
             error={firstFieldError(state, "collectionLocation")}
-            hint="A campus landmark or meeting point is safer than a hostel room number."
+            hint="A public landmark or meeting point is safer than your home address."
           >
             <input
               id="collectionLocation"
@@ -312,7 +312,7 @@ export function ListingForm({
               minLength={3}
               maxLength={160}
               defaultValue={initial?.collectionLocation}
-              placeholder="e.g. Main library entrance, UMaT campus"
+              placeholder="e.g. Downtown, near Central Station"
               className={cn(inputClassName, "h-11")}
               aria-invalid={Boolean(firstFieldError(state, "collectionLocation"))}
             />
@@ -372,7 +372,7 @@ export function ListingForm({
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
         <p>
           Listings are reviewed when reported. Never share bank details or send money
-          before inspecting an item. Meet in a public place on campus.
+          before inspecting an item. Meet in a safe public place.
         </p>
       </div>
     </form>

@@ -41,7 +41,7 @@ export default async function ProfilePage({ searchParams }: PageProps) {
           Profile &amp; settings
         </h1>
         <p className="mt-1.5 text-sm text-muted">
-          Manage how you appear to other students and how buyers can reach you.
+          Manage how you appear to other members and how buyers can reach you.
         </p>
 
         {params.updated === "1" ? (

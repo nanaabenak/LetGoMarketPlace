@@ -4,18 +4,18 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: `${appConfig.name} — Campus marketplace`,
+    default: `${appConfig.name} — Buy & sell locally`,
     template: `%s · ${appConfig.name}`,
   },
   description: appConfig.description,
   applicationName: appConfig.name,
   keywords: [
-    "campus marketplace",
-    "student marketplace",
-    appConfig.institutionShort,
-    "textbooks",
+    "marketplace",
+    "buy and sell",
+    "classifieds",
+    "second hand",
+    "local deals",
     "free items",
-    "Ghana",
   ],
   openGraph: {
     title: `${appConfig.name} — ${appConfig.tagline}`,

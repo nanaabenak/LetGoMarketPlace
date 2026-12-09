@@ -31,19 +31,19 @@ test.describe("moderation console", () => {
   });
 
   test("administrators can search users and listings", async ({ page }) => {
-    await page.goto(`/admin/users?q=${encodeURIComponent(DEMO_USERS.kofi)}`);
-    await expect(page.getByText("Kofi Boateng").first()).toBeVisible();
+    await page.goto(`/admin/users?q=${encodeURIComponent(DEMO_USERS.sam)}`);
+    await expect(page.getByText("Sam Okafor").first()).toBeVisible();
 
-    await page.goto("/admin/listings?q=Casio");
-    await expect(page.getByText("Casio FX-991EX", { exact: false })).toBeVisible();
+    await page.goto("/admin/listings?q=iPhone");
+    await expect(page.getByText("Apple iPhone 13", { exact: false })).toBeVisible();
   });
 
   test("an administrator can remove a reported listing", async ({ page }) => {
     const seller = await prisma.user.findUniqueOrThrow({
-      where: { email: DEMO_USERS.ama },
+      where: { email: DEMO_USERS.alex },
     });
     const reporter = await prisma.user.findUniqueOrThrow({
-      where: { email: DEMO_USERS.akosua },
+      where: { email: DEMO_USERS.sam },
     });
     const category = await prisma.category.findFirstOrThrow();
 

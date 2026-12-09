@@ -47,7 +47,7 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
               id="header-search"
               type="search"
               name="q"
-              placeholder="Search textbooks, phones…"
+              placeholder="Search phones, furniture, cars…"
               className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/70"
             />
           </form>
@@ -66,7 +66,7 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
                 href="/register"
                 className={buttonVariants({ size: "sm", className: "hidden sm:inline-flex" })}
               >
-                Join the exchange
+                Join LetGo
               </Link>
             )}
             <AccountLink user={user} />

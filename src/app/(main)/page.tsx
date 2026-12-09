@@ -50,7 +50,7 @@ export default async function HomePage() {
           <div className="animate-rise">
             <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-1 text-[12px] font-semibold text-brand-800 shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-accent-strong" aria-hidden="true" />
-              {appConfig.institutionShort}&apos;s student marketplace
+              Your local buy & sell marketplace
             </div>
 
             <h1 className="mt-4 max-w-2xl font-display text-[2.15rem] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
@@ -66,8 +66,8 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted sm:text-base">
-              Textbooks, calculators, electronics, furniture and more — passed from
-              one student to another. Buy affordably, sell quickly, or give something
+              Electronics, furniture, cars, fashion and more — bought and sold by
+              people near you. Grab a great deal, sell quickly, or give something
               away for free.
             </p>
 
@@ -130,7 +130,7 @@ export default async function HomePage() {
               </span>
               <span className="flex items-center gap-1.5">
                 <Users className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
-                Built for {appConfig.institutionShort}
+                Deals from your community
               </span>
             </div>
           </div>
@@ -141,7 +141,7 @@ export default async function HomePage() {
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                   <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
-                  Fresh on campus
+                  Fresh listings
                 </h2>
                 <Link
                   href="/listings"
@@ -204,7 +204,7 @@ export default async function HomePage() {
                     No listings yet — be the first.
                   </p>
                   <p className="mt-1 text-xs text-muted">
-                    Have a textbook or gadget you no longer use?
+                    Have something you no longer use?
                   </p>
                   <Link
                     href={user ? "/listings/new" : "/register"}
@@ -254,8 +254,8 @@ export default async function HomePage() {
               Browse by category
             </h2>
             <p className="mt-1.5 max-w-lg text-sm text-muted">
-              From first-year textbooks to hostel essentials, find what you need
-              without paying retail prices.
+              From electronics to furniture, find what you need near you without
+              paying full retail prices.
             </p>
           </div>
           <Link
@@ -300,7 +300,7 @@ export default async function HomePage() {
                 Recently added
               </h2>
               <p className="mt-1.5 text-sm text-muted">
-                The latest items from students across campus.
+                The latest items from sellers near you.
               </p>
             </div>
             <Link
@@ -320,7 +320,7 @@ export default async function HomePage() {
                 <EmptyState
                   icon={<PackageOpen className="h-5 w-5" />}
                   title="Nothing has been listed yet"
-                  description="The marketplace is ready and waiting for its first items. Be the student who starts the exchange."
+                  description="The marketplace is ready and waiting for its first items. Be the first to list something."
                   action={
                     <Link href={user ? "/listings/new" : "/register"} className={buttonVariants()}>
                       {user ? "Create the first listing" : "Join and create a listing"}
@@ -346,8 +346,8 @@ export default async function HomePage() {
                 Give it away. Help someone out.
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-ink/70">
-                Not everything needs a price. Pass on books, clothes, kitchen items or
-                gadgets you no longer use to a student who needs them.
+                Not everything needs a price. Pass on furniture, clothes, kitchen
+                items or gadgets you no longer use to someone who needs them.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link href="/listings?type=FREE" className={buttonVariants({ size: "sm" })}>
@@ -421,11 +421,11 @@ export default async function HomePage() {
             Simple by design
           </p>
           <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            How UMaT Exchange works
+            How {appConfig.name} works
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-muted">
             No middlemen, no delivery logistics, no complicated payments — just
-            students helping students.
+            neighbours buying and selling directly.
           </p>
         </div>
 
@@ -435,7 +435,7 @@ export default async function HomePage() {
               step: "01",
               icon: Users,
               title: "Create your account",
-              text: "Sign up with your email, add your institution, and optionally set up WhatsApp contact.",
+              text: "Sign up with your email, add your location, and optionally set up WhatsApp contact.",
             },
             {
               step: "02",
@@ -447,7 +447,7 @@ export default async function HomePage() {
               step: "03",
               icon: MessageCircle,
               title: "Chat and meet safely",
-              text: "Start an editable WhatsApp chat, agree on a public campus meeting point, and inspect before paying.",
+              text: "Start an editable WhatsApp chat, agree on a safe public meeting point, and inspect before paying.",
             },
           ].map((item) => (
             <div
@@ -472,7 +472,7 @@ export default async function HomePage() {
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h3 className="text-sm font-semibold text-ink">Meet safely on campus</h3>
+              <h3 className="text-sm font-semibold text-ink">Meet safely in public</h3>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
                 {appConfig.defaultCollectionGuidance} Never send money before seeing
                 the item, and report anything that feels suspicious.
@@ -497,7 +497,7 @@ export default async function HomePage() {
                 Declutter. Earn. Help out.
               </p>
               <h2 className="mt-2 max-w-xl font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                Have something sitting unused in your room?
+                Have something sitting unused at home?
               </h2>
               <p className="mt-2 max-w-lg text-sm leading-relaxed text-brand-100/85">
                 Turn it into cash or pass it on for free. Listing an item takes less
@@ -509,7 +509,7 @@ export default async function HomePage() {
                 href={user ? "/listings/new" : "/register"}
                 className={buttonVariants({ variant: "accent", size: "lg" })}
               >
-                {user ? "Create a listing" : "Join the exchange"}
+                {user ? "Create a listing" : `Join ${appConfig.name}`}
               </Link>
               <Link
                 href="/listings"

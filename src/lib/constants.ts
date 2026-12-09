@@ -46,7 +46,7 @@ export const ACCOUNT_STATUS_LABELS = {
 } as const;
 
 export const ROLE_LABELS = {
-  USER: "Student",
+  USER: "Member",
   ADMIN: "Administrator",
 } as const;
 

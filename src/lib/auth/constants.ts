@@ -1,4 +1,4 @@
-export const SESSION_COOKIE_NAME = "umat_session";
+export const SESSION_COOKIE_NAME = "letgo_session";
 export const SESSION_TTL_DAYS = 30;
 
 /** Paths that require an authenticated user (checked in the proxy for UX). */

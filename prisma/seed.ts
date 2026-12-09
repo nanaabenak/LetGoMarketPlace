@@ -12,7 +12,7 @@ const ARGON_OPTIONS = {
   outputLen: 32,
 } as const;
 
-const DEMO_EMAIL_DOMAIN = "demo.umat.local";
+const DEMO_EMAIL_DOMAIN = "demo.letgo.local";
 
 type DemoUser = {
   key: string;
@@ -39,205 +39,220 @@ type DemoListing = {
 
 const demoUsers: DemoUser[] = [
   {
-    key: "ama",
-    name: "Ama Mensah",
-    email: `ama@${DEMO_EMAIL_DOMAIN}`,
-    whatsappNumber: "+233244123456",
-    institution: appConfig.institution,
+    key: "alex",
+    name: "Alex Carter",
+    email: `alex@${DEMO_EMAIL_DOMAIN}`,
+    whatsappNumber: "+14155550101",
+    institution: "Brooklyn, NY",
   },
   {
-    key: "kofi",
-    name: "Kofi Boateng",
-    email: `kofi@${DEMO_EMAIL_DOMAIN}`,
-    whatsappNumber: "+233551234567",
-    institution: appConfig.institution,
+    key: "maria",
+    name: "Maria Lopez",
+    email: `maria@${DEMO_EMAIL_DOMAIN}`,
+    whatsappNumber: "+14155550102",
+    institution: "Austin, TX",
   },
   {
-    key: "akosua",
-    name: "Akosua Owusu",
-    email: `akosua@${DEMO_EMAIL_DOMAIN}`,
-    whatsappNumber: "+233201234567",
-    institution: appConfig.institution,
+    key: "sam",
+    name: "Sam Okafor",
+    email: `sam@${DEMO_EMAIL_DOMAIN}`,
+    whatsappNumber: "+14155550103",
+    institution: "Chicago, IL",
   },
 ];
 
 const demoListings: DemoListing[] = [
   {
-    sellerKey: "ama",
-    title: "Casio FX-991EX Classwiz scientific calculator",
+    sellerKey: "alex",
+    title: "Apple iPhone 13 128GB — Unlocked",
     description:
-      "Original Casio Classwiz calculator used for one semester. All keys work perfectly, screen is clear and the slide cover is included. Ideal for engineering and science courses.",
-    categorySlug: "calculators-lab-equipment",
-    listingType: "SALE",
-    price: "120.00",
-    condition: "LIKE_NEW",
-    collectionLocation: "Main library entrance, UMaT campus",
-    status: "AVAILABLE",
-    image: "/demo/calculators.svg",
-    daysAgo: 1,
-    viewCount: 34,
-  },
-  {
-    sellerKey: "kofi",
-    title: "Fundamentals of Physics (Halliday & Resnick)",
-    description:
-      "Tenth edition physics textbook in good condition. A few highlighted sections in the first three chapters, otherwise clean. Great companion for first-year physics.",
-    categorySlug: "textbooks-study-materials",
-    listingType: "SALE",
-    price: "85.00",
-    condition: "GOOD",
-    collectionLocation: "Student centre, ground floor",
-    status: "AVAILABLE",
-    image: "/demo/textbooks.svg",
-    daysAgo: 2,
-    viewCount: 51,
-  },
-  {
-    sellerKey: "akosua",
-    title: "Mini rechargeable electric fan",
-    description:
-      "Small USB-rechargeable desk fan with three speed settings. Works well in a hostel room and holds charge for several hours. Selling because I am moving out.",
-    categorySlug: "kitchen-home",
-    listingType: "SALE",
-    price: "45.00",
-    condition: "GOOD",
-    collectionLocation: "Hostel block B reception",
-    status: "AVAILABLE",
-    image: "/demo/kitchen.svg",
-    daysAgo: 1,
-    viewCount: 22,
-  },
-  {
-    sellerKey: "kofi",
-    title: "Engineering drawing set with clip board",
-    description:
-      "Complete drawing set including compass, set squares, protractor, scale rule and A3 clip board. Everything is in working order. Free to a first-year student who needs it.",
-    categorySlug: "stationery-art",
-    listingType: "FREE",
-    condition: "GOOD",
-    collectionLocation: "Engineering block reception",
-    status: "AVAILABLE",
-    image: "/demo/stationery.svg",
-    daysAgo: 3,
-    viewCount: 67,
-  },
-  {
-    sellerKey: "ama",
-    title: "HP EliteBook 840 G5 laptop",
-    description:
-      "Core i5, 8GB RAM, 256GB SSD. Battery lasts about four hours. Minor scratch on the lid, screen and keyboard are in excellent condition. Charger included. Reserved pending collection.",
+      "iPhone 13 in excellent condition, unlocked for any carrier. Battery health 92%. Always kept in a case with a screen protector, so no scratches or dents. Comes with the original box and a charging cable.",
     categorySlug: "electronics",
     listingType: "SALE",
-    price: "2200.00",
-    condition: "GOOD",
-    collectionLocation: "Administration block car park",
-    status: "RESERVED",
-    image: "/demo/electronics.svg",
-    daysAgo: 4,
+    price: "420.00",
+    condition: "LIKE_NEW",
+    collectionLocation: "Downtown, near Central Station",
+    status: "AVAILABLE",
+    image: "/demo/iphone.jpg",
+    daysAgo: 1,
     viewCount: 143,
   },
   {
-    sellerKey: "akosua",
-    title: "Wooden study desk",
+    sellerKey: "maria",
+    title: "MacBook Air M1 13-inch (2020)",
     description:
-      "Sturdy wooden desk with two drawers, about 100cm wide. Some signs of use on the top surface but very stable. Collection only — bring a friend to help carry it.",
-    categorySlug: "furniture",
+      "MacBook Air with the M1 chip, 8GB RAM and 256GB SSD. Super fast and silent. A couple of light marks on the bottom but the screen and keyboard are flawless. Charger included. Reserved pending collection.",
+    categorySlug: "electronics",
+    listingType: "SALE",
+    price: "650.00",
+    condition: "GOOD",
+    collectionLocation: "Westside Mall car park",
+    status: "RESERVED",
+    image: "/demo/laptop.jpg",
+    daysAgo: 4,
+    viewCount: 210,
+  },
+  {
+    sellerKey: "sam",
+    title: "Sony WH-1000XM4 Noise-Cancelling Headphones",
+    description:
+      "Industry-leading noise cancellation and amazing sound. Barely used, no wear on the ear cups. Includes the carrying case, charging cable and airplane adapter.",
+    categorySlug: "electronics",
     listingType: "SALE",
     price: "180.00",
-    condition: "FAIR",
-    collectionLocation: "UMaT hostel, block C",
+    condition: "LIKE_NEW",
+    collectionLocation: "Riverside Cafe",
     status: "AVAILABLE",
-    image: "/demo/furniture.svg",
+    image: "/demo/headphones.jpg",
+    daysAgo: 2,
+    viewCount: 88,
+  },
+  {
+    sellerKey: "maria",
+    title: "Grey 3-Seater Fabric Sofa",
+    description:
+      "Comfortable three-seater sofa in a neutral grey fabric. From a smoke-free, pet-free home. Minor wear on the seat cushions but very sturdy. Collection only — bring a friend and a van.",
+    categorySlug: "furniture",
+    listingType: "SALE",
+    price: "250.00",
+    condition: "GOOD",
+    collectionLocation: "Northgate apartments, lobby",
+    status: "AVAILABLE",
+    image: "/demo/sofa.jpg",
+    daysAgo: 3,
+    viewCount: 64,
+  },
+  {
+    sellerKey: "alex",
+    title: "Solid Oak Dining Table",
+    description:
+      "Solid oak dining table, seats six comfortably. Some rings and marks on the top from years of use, but incredibly stable and well built. Would look great sanded and re-oiled. Collection only.",
+    categorySlug: "furniture",
+    listingType: "SALE",
+    price: "300.00",
+    condition: "FAIR",
+    collectionLocation: "Eastside storage units",
+    status: "AVAILABLE",
+    image: "/demo/table.jpg",
     daysAgo: 5,
     viewCount: 38,
   },
   {
-    sellerKey: "kofi",
-    title: "White laboratory coat (size M)",
+    sellerKey: "sam",
+    title: 'Trek Marlin 27.5" Mountain Bike',
     description:
-      "Cotton laboratory coat, size medium. Washed and ready to wear. Used for one practical session only. Suitable for engineering, chemistry and materials labs.",
-    categorySlug: "clothing-accessories",
+      "Hardtail mountain bike with 21 gears and hydraulic disc brakes. Recently serviced with new brake pads and a fresh chain. A few paint chips on the frame. Great for trails or commuting.",
+    categorySlug: "cars-vehicles",
     listingType: "SALE",
-    price: "40.00",
-    condition: "LIKE_NEW",
-    collectionLocation: "Engineering block, room 12",
+    price: "220.00",
+    condition: "GOOD",
+    collectionLocation: "City Park main gate",
     status: "AVAILABLE",
-    image: "/demo/clothing.svg",
-    daysAgo: 6,
-    viewCount: 18,
+    image: "/demo/bike.jpg",
+    daysAgo: 2,
+    viewCount: 97,
   },
   {
-    sellerKey: "ama",
-    title: "Adjustable dumbbell set (2 x 10kg)",
+    sellerKey: "alex",
+    title: "Adjustable Dumbbell Set (2 × 25 lb)",
     description:
-      "Pair of adjustable dumbbells with plates included. Great for hostel workouts. One locking ring is slightly stiff but still works. Sold — thanks for the interest.",
-    categorySlug: "sports-fitness",
+      "Pair of adjustable dumbbells with plates and locking collars included. Perfect for a home gym. One collar is slightly stiff but fully usable. Sold — thanks for all the interest!",
+    categorySlug: "sports-outdoors",
     listingType: "SALE",
-    price: "150.00",
+    price: "120.00",
     condition: "GOOD",
-    collectionLocation: "Sports complex entrance",
+    collectionLocation: "Community gym entrance",
     status: "SOLD",
-    image: "/demo/sports.svg",
+    image: "/demo/dumbbell.jpg",
     daysAgo: 12,
     viewCount: 74,
   },
   {
-    sellerKey: "akosua",
-    title: "1.7L electric kettle",
+    sellerKey: "maria",
+    title: "Leather Biker Jacket (Men's M)",
     description:
-      "Stainless steel electric kettle with automatic shut-off. Heats water quickly and has no leaks. Selling because I now share a kitchen with a built-in kettle.",
-    categorySlug: "kitchen-home",
+      "Genuine leather biker jacket, size medium. Worn only a handful of times, no scuffs or cracks. All zips work smoothly. Selling because it no longer fits me.",
+    categorySlug: "fashion-accessories",
     listingType: "SALE",
-    price: "60.00",
-    condition: "GOOD",
-    collectionLocation: "Student centre, ground floor",
+    price: "75.00",
+    condition: "LIKE_NEW",
+    collectionLocation: "Market Square",
     status: "AVAILABLE",
-    image: "/demo/kitchen.svg",
-    daysAgo: 2,
+    image: "/demo/jacket.jpg",
+    daysAgo: 6,
     viewCount: 29,
   },
   {
-    sellerKey: "ama",
-    title: "Engineering Mathematics revision textbook",
+    sellerKey: "sam",
+    title: "Microwave Oven 900W",
     description:
-      "Combined engineering mathematics textbook with worked examples and past question-style exercises. Some notes in pencil. Free to anyone who will actually use it.",
-    categorySlug: "textbooks-study-materials",
-    listingType: "FREE",
-    condition: "FAIR",
-    collectionLocation: "Main library entrance, UMaT campus",
+      "900W microwave with multiple power levels and a defrost setting. Heats quickly and evenly, interior is clean. Selling because our new kitchen has a built-in unit.",
+    categorySlug: "appliances",
+    listingType: "SALE",
+    price: "45.00",
+    condition: "GOOD",
+    collectionLocation: "Southside Plaza",
     status: "AVAILABLE",
-    image: "/demo/textbooks.svg",
-    daysAgo: 4,
+    image: "/demo/microwave.jpg",
+    daysAgo: 1,
+    viewCount: 22,
+  },
+  {
+    sellerKey: "maria",
+    title: "PlayStation 4 + 2 Controllers",
+    description:
+      "PS4 500GB console in great working order with two DualShock 4 controllers and all cables. Factory reset and ready for a new owner. A few games available to add on if you want them.",
+    categorySlug: "toys-games-hobbies",
+    listingType: "SALE",
+    price: "160.00",
+    condition: "GOOD",
+    collectionLocation: "Downtown library steps",
+    status: "AVAILABLE",
+    image: "/demo/playstation.jpg",
+    daysAgo: 2,
+    viewCount: 134,
+  },
+  {
+    sellerKey: "alex",
+    title: "Lightweight Folding Baby Stroller",
+    description:
+      "Compact folding stroller that opens and closes one-handed. Reclining seat, storage basket and a sun canopy. Clean and fully working. Free to a family who can use it — we've upgraded.",
+    categorySlug: "baby-kids",
+    listingType: "FREE",
+    condition: "GOOD",
+    collectionLocation: "Hillcrest community centre",
+    status: "AVAILABLE",
+    image: "/demo/stroller.jpg",
+    daysAgo: 3,
     viewCount: 45,
   },
   {
-    sellerKey: "kofi",
-    title: "USB-C fast charger (65W)",
+    sellerKey: "sam",
+    title: "Box of 20 Classic Novels",
     description:
-      "Compact 65W USB-C charger with one USB-C and one USB-A port. Works with laptops and phones. Includes a short USB-C cable. Selling because I bought a larger dock.",
-    categorySlug: "electronics",
-    listingType: "SALE",
-    price: "35.00",
-    condition: "GOOD",
-    collectionLocation: "Main gate, UMaT campus",
-    status: "AVAILABLE",
-    image: "/demo/electronics.svg",
-    daysAgo: 1,
-    viewCount: 16,
-  },
-  {
-    sellerKey: "akosua",
-    title: "Warm LED desk lamp",
-    description:
-      "Battery and USB powered LED desk lamp with adjustable brightness. Perfect for late-night reading. Free to a student who needs it — I have a new one.",
-    categorySlug: "furniture",
+      "Mixed box of around twenty classic paperback novels — a bit of everything from thrillers to literary fiction. All readable, some with creased spines. Free to a good home, collection only.",
+    categorySlug: "books-movies-music",
     listingType: "FREE",
     condition: "GOOD",
-    collectionLocation: "Hostel block B reception",
+    collectionLocation: "Riverside Cafe",
     status: "AVAILABLE",
-    image: "/demo/furniture.svg",
-    daysAgo: 3,
+    image: "/demo/books.jpg",
+    daysAgo: 4,
     viewCount: 31,
+  },
+  {
+    sellerKey: "maria",
+    title: "Potted Pothos Plant",
+    description:
+      "Healthy, well-established pothos in a ceramic pot. Very easy to care for and great for brightening up a room. Free to a plant lover — I simply have too many now.",
+    categorySlug: "home-garden",
+    listingType: "FREE",
+    condition: "GOOD",
+    collectionLocation: "Northgate apartments, lobby",
+    status: "AVAILABLE",
+    image: "/demo/plant.jpg",
+    daysAgo: 1,
+    viewCount: 18,
   },
 ];
 
@@ -409,24 +424,24 @@ async function seedDemo(categoryMap: Map<string, string>): Promise<void> {
   }
 
   // A couple of saved items for the demo buyer account.
-  const amaId = userIds.get("ama");
-  if (amaId && createdIds.length >= 3) {
+  const alexId = userIds.get("alex");
+  if (alexId && createdIds.length >= 3) {
     for (const listingId of [createdIds[1], createdIds[2]]) {
       await prisma.favourite.upsert({
-        where: { userId_listingId: { userId: amaId, listingId } },
+        where: { userId_listingId: { userId: alexId, listingId } },
         update: {},
-        create: { userId: amaId, listingId },
+        create: { userId: alexId, listingId },
       });
     }
   }
 
   // One open report so the moderation console has something to review.
-  const akosuaId = userIds.get("akosua");
+  const samId = userIds.get("sam");
   const reportedListingId = createdIds[1];
-  if (akosuaId && reportedListingId) {
+  if (samId && reportedListingId) {
     await prisma.report.create({
       data: {
-        reporterId: akosuaId,
+        reporterId: samId,
         listingId: reportedListingId,
         reason: "MISLEADING",
         description:
@@ -436,7 +451,7 @@ async function seedDemo(categoryMap: Map<string, string>): Promise<void> {
   }
 
   console.log(
-    `✓ Demo data ready: ${demoUsers.length} students, ${createdIds.length} listings, 2 saved items, 1 open report`,
+    `✓ Demo data ready: ${demoUsers.length} members, ${createdIds.length} listings, 2 saved items, 1 open report`,
   );
   console.log(
     `  Demo password: ${demoPassword} (accounts: ${demoUsers
@@ -454,7 +469,7 @@ function slugify(value: string): string {
 }
 
 async function main(): Promise<void> {
-  console.log("Seeding UMaT Exchange…");
+  console.log(`Seeding ${appConfig.name}…`);
 
   const categoryMap = await upsertCategories();
   await bootstrapAdmin(null);

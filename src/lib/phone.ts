@@ -83,7 +83,7 @@ export function validatePhoneNumber(
     return {
       ok: false,
       error:
-        "Enter a valid phone number, for example 024 412 3456 or +233 24 412 3456.",
+        "Enter a valid phone number in international format, for example +1 415 555 0101.",
     };
   }
   return { ok: true, value: normalized };

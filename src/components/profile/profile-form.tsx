@@ -4,7 +4,6 @@ import { useActionState } from "react";
 import { MessageCircle } from "lucide-react";
 import { updateProfileAction } from "@/actions/profile";
 import { initialFormState, firstFieldError } from "@/lib/forms";
-import { appConfig } from "@/config/app";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox, Field, inputClassName } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -65,7 +64,7 @@ export function ProfileForm({
         </Field>
 
         <Field
-          label="Institution"
+          label="Location"
           htmlFor="profile-institution"
           error={firstFieldError(state, "institution")}
         >
@@ -74,7 +73,8 @@ export function ProfileForm({
             name="institution"
             type="text"
             maxLength={160}
-            defaultValue={user.institution ?? appConfig.institution}
+            placeholder="e.g. Brooklyn, NY"
+            defaultValue={user.institution ?? ""}
             className={cn(inputClassName, "h-11")}
             aria-invalid={Boolean(firstFieldError(state, "institution"))}
           />
@@ -90,7 +90,7 @@ export function ProfileForm({
             label="WhatsApp number"
             htmlFor="profile-whatsapp"
             error={firstFieldError(state, "whatsappNumber")}
-            hint="Ghana format: 024 412 3456. International numbers need a country code."
+            hint="Use international format with a country code, e.g. +1 415 555 0101."
           >
             <div className="relative">
               <MessageCircle
@@ -104,7 +104,7 @@ export function ProfileForm({
                 inputMode="tel"
                 autoComplete="tel"
                 defaultValue={user.whatsappNumber ?? ""}
-                placeholder="024 412 3456"
+                placeholder="+1 415 555 0101"
                 className={cn(inputClassName, "h-11 pl-9")}
                 aria-invalid={Boolean(firstFieldError(state, "whatsappNumber"))}
               />

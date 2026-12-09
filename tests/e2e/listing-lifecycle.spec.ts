@@ -9,7 +9,7 @@ test.describe("listing lifecycle", () => {
   const title = "E2E desk lamp for sale";
   let listingUrl = "";
 
-  test("a student can publish a listing", async ({ page }) => {
+  test("a member can publish a listing", async ({ page }) => {
     await register(page, { name: "Esi Seller", email, password });
 
     await page.goto("/listings/new");
@@ -17,19 +17,19 @@ test.describe("listing lifecycle", () => {
     await page
       .getByLabel("Category")
       .selectOption({ label: "Furniture" });
-    await page.getByLabel("Price (GH₵)").fill("75.50");
+    await page.getByLabel("Price ($)").fill("75.50");
     await page
       .getByLabel("Description")
       .fill(
-        "Adjustable warm desk lamp with a sturdy base. Works perfectly and is ideal for late-night reading in the hostel.",
+        "Adjustable warm desk lamp with a sturdy base. Works perfectly and is ideal for late-night reading.",
       );
-    await page.getByLabel("Collection location").fill("Hostel block B reception");
+    await page.getByLabel("Collection location").fill("Downtown, near Central Station");
     await page.getByRole("button", { name: "Publish listing" }).click();
 
     await expect(page).toHaveURL(/\/listings\/[^/]+\?created=1/);
     listingUrl = new URL(page.url()).pathname;
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByText(/GH₵\s?75\.50/)).toBeVisible();
+    await expect(page.getByText(/\$\s?75\.50/)).toBeVisible();
   });
 
   test("the listing appears on the seller dashboard and can be edited", async ({

@@ -75,7 +75,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight text-ink">
             <Users className="h-5 w-5 text-brand-600" aria-hidden="true" />
-            Students &amp; accounts
+            Members &amp; accounts
           </h2>
           <p className="mt-1 text-sm text-muted">
             {users.length} account{users.length === 1 ? "" : "s"} shown

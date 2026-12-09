@@ -67,7 +67,7 @@ export default async function AdminOverviewPage() {
           hint={`${soldListings} sold`}
         />
         <StatCard
-          label="Students"
+          label="Members"
           value={activeUsers}
           icon={<Users className="h-5 w-5" />}
           hint={`${totalUsers} total accounts`}

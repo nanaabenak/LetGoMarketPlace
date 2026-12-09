@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
+import { appConfig } from "@/config/app";
 import { buttonVariants } from "@/components/ui/button";
 
 export function ShareButton({
@@ -16,7 +17,7 @@ export function ShareButton({
   async function share() {
     try {
       if (navigator.share) {
-        await navigator.share({ title, url, text: `Check out "${title}" on the campus marketplace.` });
+        await navigator.share({ title, url, text: `Check out "${title}" on ${appConfig.name}.` });
         return;
       }
       await navigator.clipboard.writeText(url);

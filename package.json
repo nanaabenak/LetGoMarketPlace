@@ -1,8 +1,8 @@
 {
-  "name": "umat-exchange",
+  "name": "letgo",
   "version": "1.0.0",
   "private": true,
-  "description": "UMaT Exchange — a campus marketplace for students to sell and give away useful items.",
+  "description": "LetGo — a general marketplace to buy, sell and give away used items locally.",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",

@@ -1,9 +1,9 @@
-# UMaT Exchange
+# LetGo
 
-A campus marketplace where students at the University of Mines and Technology
-(UMaT) can sell or give away textbooks, electronics, calculators, furniture and
-other useful items. Buyers browse the marketplace and start a WhatsApp chat with
-the seller — there are no payments, delivery or in-app chat in this MVP.
+A general online marketplace where people can buy, sell and give away used
+items locally — electronics, furniture, cars, fashion, home goods and more.
+Buyers browse listings and start a WhatsApp chat with the seller; there are no
+payments, delivery or in-app chat in this MVP.
 
 Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
 **Tailwind CSS v4**, **PostgreSQL** and **Prisma**.
@@ -16,11 +16,11 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
   verification, profile and avatar, password change. Passwords are hashed with
   Argon2id and sessions are opaque, database-backed tokens.
 - **Listings** — up to 5 photos per listing, title, description, category,
-  condition, sale or free, collection location and status
+  condition, sale or free, meeting location and status
   (Available / Reserved / Sold). Server-side image type, size and count checks.
 - **Marketplace** — homepage highlights, browse with search, category, type,
   condition and price filters, sorting and pagination.
-- **Favourites** — save items, deduplicated per student, with a saved-items page.
+- **Favourites** — save items, deduplicated per user, with a saved-items page.
 - **WhatsApp contact** — the seller's number is never rendered on the page. A
   signed-in buyer clicks "Chat with seller", the server checks eligibility and
   returns a `wa.me` link with a pre-filled message. Contact is disabled for sold
@@ -56,9 +56,9 @@ npm install
 
 ```bash
 sudo -u postgres psql <<'SQL'
-CREATE ROLE umat_app LOGIN PASSWORD 'umat_local_dev' CREATEDB;
-CREATE DATABASE umat_exchange OWNER umat_app;
-CREATE DATABASE umat_exchange_test OWNER umat_app;
+CREATE ROLE letgo_app LOGIN PASSWORD 'letgo_local_dev' CREATEDB;
+CREATE DATABASE letgo OWNER letgo_app;
+CREATE DATABASE letgo_test OWNER letgo_app;
 SQL
 ```
 
@@ -88,17 +88,18 @@ npm run db:seed
 ```
 
 The seed always creates the categories from `src/config/app.ts`. When
-`SEED_DEMO=true` it also creates three demo students, twelve listings, two saved
+`SEED_DEMO=true` it also creates three demo members, thirteen listings, two saved
 items and one open report. Demo accounts use the password in `DEMO_PASSWORD`:
 
 | Account | Email |
 | --- | --- |
-| Ama Mensah | `ama@demo.umat.local` |
-| Kofi Boateng | `kofi@demo.umat.local` |
-| Akosua Owusu | `akosua@demo.umat.local` |
+| Alex Carter | `alex@demo.letgo.local` |
+| Maria Lopez | `maria@demo.letgo.local` |
+| Sam Okafor | `sam@demo.letgo.local` |
 
-Demo images live in `public/demo/` and are plain SVGs, so no external service is
-needed locally. Never seed demo data into production.
+Demo listing photos live in `public/demo/` as real JPEGs sourced from Openverse
+(Creative Commons); see `public/demo/CREDITS.txt` for attribution. Never seed
+demo data into production.
 
 ### 6. Create an administrator
 
@@ -111,7 +112,7 @@ npm run create-admin
 
 # Or non-interactive
 ADMIN_NAME="Platform Administrator" \
-ADMIN_EMAIL="admin@your-university.edu" \
+ADMIN_EMAIL="admin@your-domain.com" \
 ADMIN_PASSWORD="a-long-unique-password" \
 npm run create-admin
 ```
@@ -157,12 +158,11 @@ npm run test:e2e  # requires Chromium: npx playwright install chromium
 
 Stop `npm run dev` before running E2E: Next.js 16 allows only one dev server per
 project directory, and Playwright starts its own on port 3100. The E2E suite
-reseeds the local database, creates a known administrator
-(`admin@demo.umat.local` / `AdminDemo1234!`) and exercises registration, login,
-marketplace search, favourites, WhatsApp contact, listing create/edit/sold/delete,
-admin moderation, authorization boundaries and mobile layout. **Never point E2E
-tests at a production database.** Override the base URL with `E2E_BASE_URL` and
-the admin password with `E2E_ADMIN_PASSWORD`.
+reseeds the local database, creates a known administrator and exercises
+registration, login, marketplace search, favourites, WhatsApp contact, listing
+create/edit/sold/delete, admin moderation, authorization boundaries and mobile
+layout. **Never point E2E tests at a production database.** Override the base URL
+with `E2E_BASE_URL` and the admin password with `E2E_ADMIN_PASSWORD`.
 
 To run the browser suite against an already-built production server instead,
 build and start it on another port, then point Playwright at it:
@@ -175,30 +175,37 @@ E2E_BASE_URL=http://localhost:3200 npx playwright test
 
 ## Configuration and rebranding
 
-Most institution-specific behaviour lives in `src/config/app.ts`: name,
-institution, contact email, brand palette, categories, limits and safety copy.
-Environment variables can override the public name, contact email and base URL
-without rebuilding. See `.env.example` for every supported variable.
+Most brand-specific behaviour lives in `src/config/app.ts`: name, contact email,
+brand palette, categories, limits and safety copy. Environment variables can
+override the public name, contact email and base URL without rebuilding. See
+`.env.example` for every supported variable.
 
-To adapt the marketplace for another campus:
+To rebrand or re-theme the marketplace:
 
-1. Update `appConfig` (name, institution, palette, categories).
-2. Replace `public/logo.svg` and `public/icon.svg`.
+1. Update `appConfig` (name, palette, categories).
+2. Replace `public/logo.svg` and `src/app/icon.svg`.
 3. Update defaults in `.env.example` and deployment docs.
 4. Re-run `npm run db:seed` so category rows match the config.
+
+The current theme uses a **black & gold** palette (dark neutral brand scale with
+a gold accent) defined in `src/config/app.ts` and `src/app/globals.css`.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) — data model, request flows, security.
 - [AWS deployment](docs/AWS_DEPLOYMENT.md) — EC2 + RDS + S3 + CloudWatch + Nginx.
-- [User guide](docs/USER_GUIDE.md) — student and administrator walkthrough.
+- [Deployment changes](docs/DEPLOYMENT_CHANGES.md) — what the LetGo rebrand
+  changes for deployment (names, env vars, cookies).
+- [User guide](docs/USER_GUIDE.md) — buyer, seller and administrator walkthrough.
 
 ## Deployment summary
 
 The production target is a single EC2 instance running the Next.js standalone
 server behind Nginx, an RDS PostgreSQL instance, S3 for images and CloudWatch for
 logs and alarms. The full walkthrough — including IAM, TLS, backups and updates —
-is in [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md).
+is in [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md). The rebrand does not
+change the infrastructure; see [docs/DEPLOYMENT_CHANGES.md](docs/DEPLOYMENT_CHANGES.md)
+for the handful of name/variable differences.
 
 ## Out of scope for the MVP
 
@@ -208,5 +215,4 @@ contact channel; the platform never processes money.
 
 ## Licence
 
-Private project for UMaT. Add a licence appropriate to your institution before
-publishing publicly.
+Add a licence appropriate to your project before publishing publicly.

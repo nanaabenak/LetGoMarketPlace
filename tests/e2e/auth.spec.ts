@@ -10,10 +10,10 @@ import {
 } from "./helpers";
 
 test.describe("authentication", () => {
-  test("a new student can register, sign out and sign back in", async ({
+  test("a new member can register, sign out and sign back in", async ({
     page,
   }) => {
-    const email = uniqueEmail("student");
+    const email = uniqueEmail("member");
     const password = "Campus1234!";
 
     await register(page, { name: "Efua Test", email, password });
@@ -31,7 +31,7 @@ test.describe("authentication", () => {
     page,
   }) => {
     await page.goto("/login");
-    await page.getByLabel("Email address").fill(DEMO_USERS.ama);
+    await page.getByLabel("Email address").fill(DEMO_USERS.alex);
     await page.getByLabel(/^Password/).fill("WrongPass123");
     await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -45,16 +45,16 @@ test.describe("authentication", () => {
     await expect(page.getByLabel("Email address")).toBeVisible();
 
     // Complete the sign-in on the redirected page so the `next` parameter is kept.
-    await page.getByLabel("Email address").fill(DEMO_USERS.ama);
+    await page.getByLabel("Email address").fill(DEMO_USERS.alex);
     await page.getByLabel(/^Password/).fill(DEMO_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/seller/);
   });
 
-  test("administrator routes are hidden from regular students", async ({
+  test("administrator routes are hidden from regular members", async ({
     page,
   }) => {
-    await login(page, DEMO_USERS.ama, DEMO_PASSWORD);
+    await login(page, DEMO_USERS.alex, DEMO_PASSWORD);
     await page.goto("/admin");
     await expect(page.getByText(/couldn't find that page/i)).toBeVisible();
     await expect(

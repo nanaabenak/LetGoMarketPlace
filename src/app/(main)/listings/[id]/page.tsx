@@ -411,7 +411,7 @@ export default async function ListingDetailPage({
             <div className="mt-4 border-t border-line pt-4 text-[11px] leading-relaxed text-muted">
               <p className="font-semibold text-ink">Stay safe when meeting</p>
               <ul className="mt-1.5 space-y-1">
-                <li>Meet in a busy, public campus location.</li>
+                <li>Meet in a busy, public location.</li>
                 <li>Inspect the item before paying.</li>
                 <li>Never send money in advance.</li>
               </ul>
@@ -450,7 +450,7 @@ export default async function ListingDetailPage({
                 More in {listing.category.name}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Other items students are offering right now.
+                Other items sellers are offering right now.
               </p>
             </div>
             <Link

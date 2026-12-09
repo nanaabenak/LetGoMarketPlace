@@ -76,7 +76,7 @@ export default async function ListingsPage({
             ) : (
               <>
                 {result.total} {result.total === 1 ? "item" : "items"} available
-                {categoryName ? ` in ${categoryName}` : " across campus"}
+                {categoryName ? ` in ${categoryName}` : " near you"}
               </>
             )}
           </p>

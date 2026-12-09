@@ -11,9 +11,9 @@ export default async function RegisterPage() {
 
   return (
     <AuthShell
-      eyebrow="Join the exchange"
-      title="Create your student account"
-      description={`Buy, sell and give away useful items within the ${appConfig.institutionShort} community. It only takes a minute.`}
+      eyebrow={`Join ${appConfig.name}`}
+      title="Create your account"
+      description="Buy, sell and give away useful items in your local community. It only takes a minute."
     >
       <RegisterForm />
     </AuthShell>

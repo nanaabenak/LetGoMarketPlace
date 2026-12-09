@@ -88,7 +88,7 @@ export function SiteFooter() {
             Stay safe
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li>Meet in busy public campus spots.</li>
+            <li>Meet in busy public places.</li>
             <li>Inspect items before paying.</li>
             <li>Never send money in advance.</li>
             <li>
@@ -106,8 +106,8 @@ export function SiteFooter() {
       <div className="border-t border-line">
         <div className="container-page flex flex-col items-start justify-between gap-2 py-5 text-xs text-muted sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} {appConfig.name}. A student-run
-            marketplace for {appConfig.institutionShort}.
+            © {new Date().getFullYear()} {appConfig.name}. A community
+            marketplace for buying and selling locally.
           </p>
           <p>
             {appConfig.institution} · {appConfig.campus}

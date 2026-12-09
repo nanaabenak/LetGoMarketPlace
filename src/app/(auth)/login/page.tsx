@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
             href="/register"
             className="font-semibold text-brand-700 underline-offset-4 hover:underline"
           >
-            Create a student account
+            Create an account
           </Link>
         </p>
       }

@@ -11,7 +11,7 @@ export function formatPrice(
   if (price === null || price === undefined) return "Free";
   const value = typeof price === "number" ? price : Number(price.toString());
   if (!Number.isFinite(value)) return "—";
-  return `GH₵${value.toLocaleString("en-GH", {
+  return `$${value.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

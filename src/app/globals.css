@@ -35,14 +35,14 @@
   --color-brand-900: var(--brand-900);
   --color-brand-950: var(--brand-950);
 
-  --color-accent: #f0a733;
-  --color-accent-soft: #fef3c7;
-  --color-accent-strong: #b45309;
+  --color-accent: #c9a227;
+  --color-accent-soft: #fbf1cf;
+  --color-accent-strong: #8a6d1f;
 
-  --color-ink: #141a16;
-  --color-muted: #667066;
-  --color-paper: #f6f5f0;
-  --color-line: #e5e2d8;
+  --color-ink: #16130d;
+  --color-muted: #6b6559;
+  --color-paper: #f7f6f2;
+  --color-line: #e6e2d8;
   --color-surface: #ffffff;
 
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
@@ -52,17 +52,17 @@
 
 :root {
   /* Overridden at runtime from src/config/app.ts to support rebranding. */
-  --brand-50: #f0f7f3;
-  --brand-100: #dcefe4;
-  --brand-200: #b9dec9;
-  --brand-300: #8cc6a8;
-  --brand-400: #59a883;
-  --brand-500: #378b66;
-  --brand-600: #246f51;
-  --brand-700: #1e5942;
-  --brand-800: #1b4836;
-  --brand-900: #173b2d;
-  --brand-950: #0b2118;
+  --brand-50: #f7f7f5;
+  --brand-100: #eceae4;
+  --brand-200: #d6d3c9;
+  --brand-300: #aca797;
+  --brand-400: #7d786a;
+  --brand-500: #565149;
+  --brand-600: #3b362e;
+  --brand-700: #2c2820;
+  --brand-800: #1f1b15;
+  --brand-900: #14110c;
+  --brand-950: #0a0806;
 }
 
 @layer base {
@@ -150,7 +150,7 @@
   .hero-grid {
     background-image: radial-gradient(
       circle at 1px 1px,
-      rgb(20 26 22 / 0.07) 1px,
+      rgb(22 19 13 / 0.07) 1px,
       transparent 0
     );
     background-size: 22px 22px;

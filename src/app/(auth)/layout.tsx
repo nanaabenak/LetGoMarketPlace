@@ -55,7 +55,7 @@ export default function AuthLayout({
               />
               <path
                 d="M47 38.5H21l5.5 5.5"
-                stroke="#f0a733"
+                stroke="#c9a227"
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -70,7 +70,7 @@ export default function AuthLayout({
 
         <div className="relative z-10 px-12">
           <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-brand-300">
-            {appConfig.institutionShort} campus marketplace
+            Buy & sell locally
           </p>
           <h2 className="mt-4 max-w-md font-display text-4xl font-extrabold leading-[1.1] text-white">
             Sell what you don&apos;t need. Find what you do.
@@ -83,18 +83,18 @@ export default function AuthLayout({
             {[
               {
                 icon: BookOpen,
-                title: "Textbooks & study materials",
-                text: "Pass on course books and revision notes at student-friendly prices.",
+                title: "Thousands of everyday items",
+                text: "Electronics, furniture, fashion, cars and more at great local prices.",
               },
               {
                 icon: Gift,
                 title: "Free giveaways",
-                text: "Offer useful items for free to students who need them most.",
+                text: "Offer useful items for free to people who need them most.",
               },
               {
                 icon: MessageCircle,
                 title: "Simple WhatsApp contact",
-                text: "No in-app chat to manage. Agree details on WhatsApp and meet on campus.",
+                text: "No in-app chat to manage. Agree details on WhatsApp and meet in person.",
               },
             ].map((item) => (
               <li key={item.title} className="flex gap-3">
@@ -119,7 +119,7 @@ export default function AuthLayout({
           </p>
           <p className="mt-1.5 text-[11px] leading-relaxed text-brand-200/75">
             Passwords are hashed, sessions are stored securely, and seller WhatsApp
-            numbers are never shown publicly. Meet in public campus spaces and inspect
+            numbers are never shown publicly. Meet in safe public places and inspect
             items before paying.
           </p>
           <p className="mt-3 flex items-center gap-1.5 text-[11px] text-brand-300/80">

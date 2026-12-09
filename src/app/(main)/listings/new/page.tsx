@@ -68,7 +68,7 @@ export default async function NewListingPage() {
               <li>Use natural light and a clean background for photos.</li>
               <li>Mention the model, size and any faults honestly.</li>
               <li>Price fairly — compare similar listings first.</li>
-              <li>Choose a public campus meeting point, not your room.</li>
+              <li>Choose a safe public meeting point, not your home.</li>
             </ul>
           </div>
 

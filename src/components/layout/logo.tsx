@@ -31,7 +31,7 @@ export function Logo({
           />
           <path
             d="M47 38.5H21l5.5 5.5"
-            stroke="#f0a733"
+            stroke="#c9a227"
             strokeWidth="4.5"
             strokeLinecap="round"
             strokeLinejoin="round"
