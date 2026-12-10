@@ -3,9 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Request proxy (Next.js 16 replacement for middleware).
  *
- * Adds a nonce-based Content-Security-Policy in production. Next.js reads the
- * nonce from this response header and applies it to its own script tags.
- * In development the policy is relaxed to allow the HMR runtime.
+ * Adds a nonce-based Content-Security-Policy in production.
+ * Next.js reads the nonce from the forwarded request CSP
+ * header and applies it to framework-generated scripts
+ * during dynamic rendering.
+ *
+ * In development the policy is relaxed to allow HMR.
+ * Insecure requests are upgraded only for HTTPS deployments.
  */
 export function proxy(request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
@@ -33,7 +37,12 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    // Only upgrade insecure requests when the application
+    // is configured to use HTTPS. This also supports
+    // HTTP-only deployments during infrastructure workshops.
+    ...(!isDev && process.env.APP_URL?.startsWith("https://")
+    ? ["upgrade-insecure-requests"]
+    : []),
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
