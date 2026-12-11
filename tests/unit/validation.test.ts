@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
+  decodeListingImageKeys,
+  emailSchema,
   listingSchema,
   loginSchema,
   registerSchema,
   reportSchema,
+  resetPasswordSchema,
 } from "@/lib/validation/schemas";
 
 const validListing = {
@@ -62,7 +66,33 @@ describe("listingSchema", () => {
         (_, index) => `listings/user_1/image-${index}.jpg`,
       ),
     });
-    expect(result.success).toBe(false);
+    if (result.success) throw new Error("Too many images were accepted");
+    expect(z.flattenError(result.error).fieldErrors.imageKeys).toEqual([
+      "You can upload up to 5 photos.",
+    ]);
+  });
+
+  it("accepts five uploaded keys but rejects malformed or oversized form fields", () => {
+    const keys = Array.from({ length: 5 }, (_, i) => `listings/user_1/image-${i}.jpg`);
+    const parse = (value: FormDataEntryValue | null) =>
+      listingSchema.safeParse({ ...validListing, imageKeys: decodeListingImageKeys(value) });
+
+    expect(parse(JSON.stringify(keys))).toMatchObject({ success: true, data: { imageKeys: keys } });
+    expect(parse(null)).toMatchObject({ success: true, data: { imageKeys: [] } });
+    for (const raw of ["{", "{}", "[42]", "[" + " ".repeat(4096) + "]", new File([], "keys.json")]) {
+      const result = parse(raw);
+      if (result.success) throw new Error("Invalid image reference was accepted");
+      expect(z.flattenError(result.error).fieldErrors.imageKeys).toContain("Invalid image reference.");
+    }
+  });
+
+  it("keeps the form messages for invalid listing choices", () => {
+    const result = listingSchema.safeParse({ ...validListing, listingType: "TRADE", condition: "" });
+    if (result.success) throw new Error("Invalid listing choices were accepted");
+    expect(z.flattenError(result.error).fieldErrors).toMatchObject({
+      listingType: ["Choose whether the item is for sale or free."],
+      condition: ["Choose the item condition."],
+    });
   });
 
   it("rejects image keys outside the listing namespace", () => {
@@ -144,6 +174,32 @@ describe("loginSchema", () => {
     expect(
       loginSchema.safeParse({ email: "a@b.com", password: "x" }).success,
     ).toBe(true);
+  });
+});
+
+describe("email and reset validation", () => {
+  it("keeps email normalization and error messages", () => {
+    expect(emailSchema.parse("  Alex+list@Example.COM  ")).toBe("alex+list@example.com");
+    for (const [value, message] of [
+      [undefined, "Enter your email address."],
+      [" ", "Enter your email address."],
+      ["not-an-email", "Enter a valid email address."],
+      [`${"a".repeat(250)}@example.com`, "That email address is too long."],
+    ] as const) {
+      const result = emailSchema.safeParse(value);
+      if (result.success) throw new Error("Invalid email was accepted");
+      expect(result.error.issues[0]?.message).toBe(message);
+    }
+  });
+
+  it("rejects an oversized reset token with the existing error message", () => {
+    const result = resetPasswordSchema.safeParse({
+      token: "a".repeat(129),
+      password: "Reset123!",
+      confirmPassword: "Reset123!",
+    });
+    if (result.success) throw new Error("Oversized token was accepted");
+    expect(z.flattenError(result.error).fieldErrors.token).toEqual(["This reset link is invalid."]);
   });
 });
 

@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, safeNextPath } from "@/lib/auth/session";
 import { canPublishListings } from "@/lib/auth/verification";
 import { canManageListing } from "@/lib/permissions";
 import { getStorage } from "@/lib/storage";
-import { listingSchema, SELLER_STATUSES } from "@/lib/validation/schemas";
+import { decodeListingImageKeys, listingSchema, SELLER_STATUSES } from "@/lib/validation/schemas";
 import type { FormState } from "@/lib/forms";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -16,16 +17,6 @@ type FieldErrors = Record<string, string[] | undefined>;
 
 function errorState(message: string, fieldErrors?: FieldErrors): FormState {
   return { status: "error", message, fieldErrors };
-}
-
-function parseImageKeys(value: FormDataEntryValue | null): string[] {
-  try {
-    const parsed = JSON.parse(String(value ?? "[]"));
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is string => typeof item === "string");
-  } catch {
-    return [];
-  }
 }
 
 function revalidateMarketplace(listingId?: string) {
@@ -100,11 +91,11 @@ export async function createListingAction(
     price: String(formData.get("price") ?? ""),
     condition: String(formData.get("condition") ?? ""),
     collectionLocation: String(formData.get("collectionLocation") ?? ""),
-    imageKeys: parseImageKeys(formData.get("imageKeys")),
+    imageKeys: decodeListingImageKeys(formData.get("imageKeys")),
   });
 
   if (!parsed.success) {
-    return errorState("Please check the highlighted fields.", parsed.error.flatten().fieldErrors);
+    return errorState("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
   }
 
   const data = parsed.data;
@@ -198,11 +189,11 @@ export async function updateListingAction(
     condition: String(formData.get("condition") ?? ""),
     collectionLocation: String(formData.get("collectionLocation") ?? ""),
     status: String(formData.get("status") ?? "AVAILABLE"),
-    imageKeys: parseImageKeys(formData.get("imageKeys")),
+    imageKeys: decodeListingImageKeys(formData.get("imageKeys")),
   });
 
   if (!parsed.success) {
-    return errorState("Please check the highlighted fields.", parsed.error.flatten().fieldErrors);
+    return errorState("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
   }
 
   const data = parsed.data;

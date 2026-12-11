@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { appConfig } from "@/config/app";
 import { appUrl, allowedEmailDomains, requireEmailVerification } from "@/lib/env";
 import { prisma } from "@/lib/db";
@@ -25,11 +26,12 @@ import {
   registerSchema,
   resetPasswordSchema,
   changePasswordSchema,
+  verificationTokenSchema,
 } from "@/lib/validation/schemas";
 import type { FormState } from "@/lib/forms";
 
-function fieldErrors(error: { flatten(): { fieldErrors: Record<string, string[] | undefined> } }) {
-  return error.flatten().fieldErrors;
+function fieldErrors(error: z.ZodError) {
+  return z.flattenError(error).fieldErrors;
 }
 
 function errorState(message: string, errors?: Record<string, string[] | undefined>): FormState {
@@ -337,12 +339,12 @@ export async function verifyEmailAction(
   _prevState: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const token = String(formData.get("token") ?? "");
-  if (!token) {
+  const token = verificationTokenSchema.safeParse(formData.get("token"));
+  if (!token.success) {
     return errorState("This verification link is invalid.");
   }
 
-  const tokenHash = sha256(token);
+  const tokenHash = sha256(token.data);
   const record = await prisma.emailVerificationToken.findUnique({
     where: { tokenHash },
     include: { user: { select: { id: true, status: true } } },
