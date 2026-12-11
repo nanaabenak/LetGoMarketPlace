@@ -19,6 +19,8 @@ function getTransporter(): Transporter {
     host: process.env.SMTP_HOST,
     port,
     secure: process.env.SMTP_SECURE === "true" || port === 465,
+    disableFileAccess: true,
+    disableUrlAccess: true,
     auth:
       process.env.SMTP_USER && process.env.SMTP_PASSWORD
         ? {
@@ -39,7 +41,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-export async function sendMail({ to, subject, text, html }: MailOptions): Promise<void> {
+async function sendMail({ to, subject, text, html }: MailOptions): Promise<void> {
   const driver = emailDriverName();
 
   if (driver === "console") {
@@ -58,7 +60,8 @@ export async function sendMail({ to, subject, text, html }: MailOptions): Promis
 
   await getTransporter().sendMail({
     from: process.env.EMAIL_FROM || `${appConfig.name} <no-reply@localhost>`,
-    to,
+    // Auth callers supply one validated account email, not an address list.
+    to: { name: "", address: to },
     subject,
     text,
     html,
