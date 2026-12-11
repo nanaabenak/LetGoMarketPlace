@@ -6,8 +6,8 @@ Next.js standalone server on EC2 + RDS (PostgreSQL) + S3 + CloudWatch behind
 Nginx, exactly as described in [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md). Only
 names, defaults and a cookie value differ.
 
-If you are deploying fresh, follow `AWS_DEPLOYMENT.md` and substitute the new
-names below. If you already have a UMaT Exchange deployment, read the
+For a fresh deployment, use the [workshop guide](../deploy/README.md) or
+the [manual AWS runbook](AWS_DEPLOYMENT.md), both using LetGo names. If you already have a UMaT Exchange deployment, read the
 ["Upgrading an existing deployment"](#upgrading-an-existing-deployment) section.
 
 ## What changed
@@ -60,7 +60,7 @@ npm run build
 
 For an existing RDS deployment, install the RDS CA bundle and update the
 existing `DATABASE_URL` query parameters to
-`sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem`
+`sslmode=verify-full&sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem`
 as shown in the [AWS runbook](AWS_DEPLOYMENT.md). Keep your existing endpoint,
 database, and role. Prisma 7 uses a PostgreSQL driver adapter at runtime and
 the release checkout's CLI for `npm run db:deploy`; there are no new schema

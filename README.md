@@ -212,7 +212,10 @@ a gold accent) defined in `src/config/app.ts` and `src/app/globals.css`.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) — data model, request flows, security.
-- [AWS deployment](docs/AWS_DEPLOYMENT.md) — EC2 + RDS + S3 + CloudWatch + Nginx.
+- [AWS student workshop](deploy/README.md) — create AWS resources in the Console
+  and deploy LetGo with scripts over Session Manager.
+- [Manual AWS deployment](docs/AWS_DEPLOYMENT.md) — the detailed EC2, RDS,
+  S3, CloudWatch and Nginx reference.
 - [Deployment changes](docs/DEPLOYMENT_CHANGES.md) — what the LetGo rebrand
   changes for deployment (names, env vars, cookies).
 - [Dependency remediation](docs/DEPENDENCY_SECURITY.md) — patched versions,

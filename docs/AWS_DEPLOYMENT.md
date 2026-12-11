@@ -1,17 +1,16 @@
-# AWS deployment runbook — UMaT Exchange
+# AWS deployment runbook — LetGo Marketplace
 
-This is the step-by-step procedure for deploying UMaT Exchange to a single
+This is the step-by-step procedure for deploying LetGo Marketplace to a single
 **EC2** instance behind **Nginx**, backed by **RDS PostgreSQL**, **S3** for
 uploads and **CloudWatch** for logs, metrics and alarms.
 
-> **Status:** the application has been built and tested locally. The commands
-> below are a deployment plan and have **not** been run against a real AWS
-> account as part of this project. Treat them as a reviewed runbook, not as
-> evidence that a deployment exists.
+> **Student workshop:** start with the [Console and script-assisted guide](../deploy/README.md).
+> That path uses no domain, paid DNS zone, NAT gateway, CloudFront or SMTP.
+> This is the detailed manual reference, with optional production extensions.
+> Use a new stack for practice; these commands are not instructions to
+> rename or modify an existing LetGo deployment.
 
-The runbook is written for a small campus operations team. It deliberately
-favours one server and managed AWS services over autoscaling. Expected effort
-for a first deployment is 60–90 minutes once DNS and SMTP are ready.
+The manual path favours one server and managed AWS services over autoscaling.
 
 ---
 
@@ -57,12 +56,12 @@ Key choices:
 
 - One `t3.small` (2 vCPU, 2 GB) is enough for the MVP. Use `t3.medium` if you
   build on the instance or expect heavy upload traffic.
-- EC2 sits in a public subnet with an Elastic IP. RDS sits in private subnets
+- EC2 sits in a public subnet with a public IPv4 (Elastic IP optional). RDS sits in private subnets
   and only accepts port 5432 from the EC2 security group.
 - The app talks to S3 through the EC2 instance role. No access keys are written
   to disk.
 - CloudFront in front of S3 is optional. Without it, the app issues one-hour
-  presigned URLs, which is perfectly usable for a campus marketplace.
+  presigned URLs.
 - No NAT gateway is required: EC2 reaches AWS APIs through the internet gateway,
   and RDS does not initiate outbound connections.
 
@@ -76,10 +75,11 @@ Key choices:
       admin user with MFA). Do not use the root user for this runbook.
 - [ ] Permission to create VPC, EC2, IAM, RDS, S3, CloudWatch and Route 53
       resources.
-- [ ] A registered domain you can edit, for example `exchange.umat.edu.gh`.
+- [ ] Optional for HTTPS: a hostname you can edit, for example an
+      instructor-provided subdomain. For HTTP, use the public IPv4.
 - [ ] A Git remote the instance can read. For a private repository, create a
       read-only deploy key; never embed a personal token in the clone URL.
-- [ ] An SMTP provider for verification and password-reset email. Amazon SES is
+- [ ] Optional for real verification and password-reset email: an SMTP provider. Amazon SES is
       a natural fit; production access and a verified domain are required before
       real students can receive mail.
 
@@ -94,11 +94,11 @@ Key choices:
 Run the rest of the runbook from a bash shell. Windows users should use WSL.
 
 ```bash
-export AWS_PROFILE=umat-admin          # profile created by aws configure sso
+export AWS_PROFILE=letgo-admin          # profile created by aws configure sso
 export AWS_REGION=eu-west-1
 export AWS_DEFAULT_REGION="$AWS_REGION"
-export APP_DOMAIN=exchange.example.edu # your real domain
-export STACK=umat-exchange
+export APP_DOMAIN=marketplace.example.org # optional hostname; for HTTP use your public IPv4
+export STACK=letgo-marketplace
 export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export S3_BUCKET="${STACK}-images-${ACCOUNT_ID}"
 export IMAGE_DOMAIN="images.${APP_DOMAIN}"   # only if you use CloudFront
@@ -118,7 +118,7 @@ $75/month limit with alerts at 50/80/100%) before provisioning. The estimate in
 
 ### 2.4 Choose a naming and tagging convention
 
-Every resource below is tagged `Project=umat-exchange` and
+Every resource below is tagged `Project=letgo-marketplace` and
 `Environment=production`. Tags make cost allocation, cleanup and incident
 response much easier. A final tagging command is included where practical.
 
@@ -345,7 +345,7 @@ Two groups: one for the app server, one for the database.
 ```bash
 APP_SG=$(aws ec2 create-security-group \
   --group-name "${STACK}-app" \
-  --description "UMaT Exchange app server: HTTP/S only" \
+  --description "LetGo Marketplace app server: HTTP/S only" \
   --vpc-id "$VPC_ID" \
   --tag-specifications "ResourceType=security-group,Tags=[{Key=Project,Value=${STACK}},{Key=Environment,Value=production}]" \
   --query GroupId --output text)
@@ -357,7 +357,7 @@ aws ec2 authorize-security-group-ingress --group-id "$APP_SG" \
 
 DB_SG=$(aws ec2 create-security-group \
   --group-name "${STACK}-db" \
-  --description "UMaT Exchange RDS: PostgreSQL from app servers only" \
+  --description "LetGo Marketplace RDS: PostgreSQL from app servers only" \
   --vpc-id "$VPC_ID" \
   --tag-specifications "ResourceType=security-group,Tags=[{Key=Project,Value=${STACK}},{Key=Environment,Value=production}]" \
   --query GroupId --output text)
@@ -376,7 +376,7 @@ echo "VPC=$VPC_ID APP_SG=$APP_SG DB_SG=$DB_SG PUB_A=$PUB_A PRIV_A=$PRIV_A"
 ```
 
 Save these IDs; later phases use them. If you lose the shell, retrieve them with
-`aws ec2 describe-security-groups --filters Name=group-name,Values=umat-exchange-app`.
+`aws ec2 describe-security-groups --filters Name=group-name,Values=letgo-marketplace-app`.
 
 ---
 
@@ -394,7 +394,7 @@ instance metadata service automatically.
 ### 2.1 Write the S3 policy
 
 ```bash
-cat > /tmp/umat-s3-policy.json <<JSON
+cat > /tmp/letgo-s3-policy.json <<JSON
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -406,28 +406,24 @@ cat > /tmp/umat-s3-policy.json <<JSON
         "s3:GetObject",
         "s3:DeleteObject"
       ],
-      "Resource": "arn:aws:s3:::${S3_BUCKET}/*"
-    },
-    {
-      "Sid": "ListOnlyAppPrefixes",
-      "Effect": "Allow",
-      "Action": ["s3:ListBucket"],
-      "Resource": "arn:aws:s3:::${S3_BUCKET}",
-      "Condition": {
-        "StringLike": {
-          "s3:prefix": ["listings/*", "avatars/*"]
-        }
-      }
+      "Resource": [
+        "arn:aws:s3:::${S3_BUCKET}/listings/*",
+        "arn:aws:s3:::${S3_BUCKET}/avatars/*"
+      ]
     }
   ]
 }
 JSON
 ```
 
+For the Console, use the [same policy template](../deploy/iam/s3-access-policy.json).
+`GetObject` also covers `HeadObject`. The LetGo storage implementation has no
+bucket-listing operation.
+
 ### 2.2 Write the trust policy and create the role
 
 ```bash
-cat > /tmp/umat-ec2-trust.json <<'JSON'
+cat > /tmp/letgo-ec2-trust.json <<'JSON'
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -442,12 +438,12 @@ JSON
 
 S3_POLICY_ARN=$(aws iam create-policy \
   --policy-name "${STACK}-ec2-s3" \
-  --policy-document file:///tmp/umat-s3-policy.json \
+  --policy-document file:///tmp/letgo-s3-policy.json \
   --query Policy.Arn --output text)
 
 aws iam create-role \
   --role-name "${STACK}-ec2" \
-  --assume-role-policy-document file:///tmp/umat-ec2-trust.json
+  --assume-role-policy-document file:///tmp/letgo-ec2-trust.json
 
 aws iam attach-role-policy --role-name "${STACK}-ec2" --policy-arn "$S3_POLICY_ARN"
 aws iam attach-role-policy --role-name "${STACK}-ec2" \
@@ -479,7 +475,7 @@ aws iam get-instance-profile --instance-profile-name "${STACK}-ec2" \
   --query 'InstanceProfile.Roles[].RoleName'
 ```
 
-Expected: `["umat-exchange-ec2"]`.
+Expected: `["letgo-marketplace-ec2"]`.
 
 ---
 
@@ -491,7 +487,7 @@ Expected: `["umat-exchange-ec2"]`.
 aws rds create-db-parameter-group \
   --db-parameter-group-name "${STACK}-pg16" \
   --db-parameter-group-family postgres16 \
-  --description "UMaT Exchange PostgreSQL 16"
+  --description "LetGo Marketplace PostgreSQL 16"
 
 aws rds modify-db-parameter-group \
   --db-parameter-group-name "${STACK}-pg16" \
@@ -505,7 +501,7 @@ RDS needs at least two subnets in different AZs:
 ```bash
 aws rds create-db-subnet-group \
   --db-subnet-group-name "${STACK}-db-subnets" \
-  --db-subnet-group-description "Private subnets for UMaT Exchange" \
+  --db-subnet-group-description "Private subnets for LetGo Marketplace" \
   --subnet-ids "$PRIV_A" "$PRIV_B"
 ```
 
@@ -530,8 +526,8 @@ aws rds create-db-instance \
   --db-instance-class db.t4g.micro \
   --engine postgres \
   --engine-version "$PG_VERSION" \
-  --db-name umat_exchange \
-  --master-username umat_admin \
+  --db-name letgo \
+  --master-username letgo_admin \
   --manage-master-user-password \
   --allocated-storage 20 \
   --max-allocated-storage 100 \
@@ -566,59 +562,47 @@ echo "DB_ENDPOINT=$DB_ENDPOINT"
 
 ### 3.4 Create the application database role
 
-Prisma migrations run as a dedicated, non-master role. `uments` are applied by
-`umat_app`; the master role is only used for administration.
+Prisma migrations run as the dedicated `letgo_app` role; the master role is
+only used for administration. Run this from a host that can reach private
+RDS (e.g. the EC2 instance after Phase 5).
 
 The migration `20261209003054_listing_constraints_and_search_indexes` runs
-`CREATE EXTENSION IF NOT EXISTS pg_trgm`. On RDS, only the master role can create
-extensions, so create it **before** the first migration:
+`CREATE EXTENSION IF NOT EXISTS pg_trgm`. Preinstall it as the database owner
+so the app role does not need `CREATE` on the database itself. Install the CA
+bundle **before** connecting:
 
 ```bash
-MASTER_JSON=$(aws secretsmanager get-secret-value \
-  --secret-id "$MASTER_SECRET_ARN" \
-  --query SecretString --output text)
-
-MASTER_USER=$(echo "$MASTER_JSON" | jq -r .username)
-MASTER_PASS=$(echo "$MASTER_JSON" | jq -r .password)
-
-DB_PASSWORD=$(openssl rand -hex 24)
-echo -n "$DB_PASSWORD" | sudo install -m 600 -o root -g root /dev/stdin /etc/umat-db-password
-
-PGPASSWORD="$MASTER_PASS" psql \
-  "host=$DB_ENDPOINT port=5432 dbname=umat_exchange user=$MASTER_USER sslmode=require" <<SQL
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE ROLE umat_app LOGIN PASSWORD '$DB_PASSWORD';
-GRANT CONNECT ON DATABASE umat_exchange TO umat_app;
-GRANT USAGE, CREATE ON SCHEMA public TO umat_app;
-SQL
-```
-
-If `psql` is not installed locally, run this block on the EC2 instance after
-Phase 5; install `postgresql-client` there. `jq` is likewise available from the
-distribution package manager.
-
-Verify the application role:
-
-```bash
-PGPASSWORD="$DB_PASSWORD" psql \
-  "host=$DB_ENDPOINT port=5432 dbname=umat_exchange user=umat_app sslmode=require" \
-  -c 'select current_user, current_database();'
-```
-
-Install the AWS RDS CA bundle on the EC2 instance (before the build and
-migration in Phase 6). Use the RDS DNS endpoint, not an IP address, so it can be
-checked against the server certificate:
-
-```bash
-curl -fsSLo /tmp/rds-global-bundle.pem \
+sudo install -d -m 0755 /etc/letgo-marketplace/certs
+sudo curl -fsSLo /etc/letgo-marketplace/certs/rds-global-bundle.pem \
   https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
-sudo install -m 0644 /tmp/rds-global-bundle.pem /etc/ssl/certs/rds-global-bundle.pem
+sudo chmod 0644 /etc/letgo-marketplace/certs/rds-global-bundle.pem
+psql -X -W "host=$DB_ENDPOINT port=5432 dbname=letgo user=letgo_admin sslmode=verify-full sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem"
+```
+
+In `psql` (first setup only), enter:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE ROLE letgo_app LOGIN;
+\password letgo_app
+GRANT CONNECT ON DATABASE letgo TO letgo_app;
+GRANT USAGE, CREATE ON SCHEMA public TO letgo_app;
+\q
+```
+
+Use `\password` interactively, not a quoted `ALTER ROLE ... PASSWORD` passed
+on the command line. On a rerun keep the existing password. Verify the app
+role over TLS, with the RDS DNS endpoint (not an IP address):
+
+```bash
+psql -X -W "host=$DB_ENDPOINT port=5432 dbname=letgo user=letgo_app sslmode=verify-full sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem" \
+  -c 'SELECT current_user, current_database();'
 ```
 
 Store the connection string only in the server environment file:
 
 ```dotenv
-DATABASE_URL="postgresql://umat_app:PASSWORD@DB_ENDPOINT:5432/umat_exchange?sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem"
+DATABASE_URL="postgresql://letgo_app:PASSWORD@DB_ENDPOINT:5432/letgo?sslmode=verify-full&sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem"
 ```
 
 `CREATEDB` is not needed in production because `prisma migrate deploy` does not
@@ -671,7 +655,7 @@ Keep deleted objects recoverable for 30 days, and clean up abandoned multipart
 uploads:
 
 ```bash
-cat > /tmp/umat-s3-lifecycle.json <<'JSON'
+cat > /tmp/letgo-s3-lifecycle.json <<'JSON'
 {
   "Rules": [
     {
@@ -692,7 +676,7 @@ JSON
 
 aws s3api put-bucket-lifecycle-configuration \
   --bucket "$S3_BUCKET" \
-  --lifecycle-configuration file:///tmp/umat-s3-lifecycle.json
+  --lifecycle-configuration file:///tmp/letgo-s3-lifecycle.json
 ```
 
 The app sets `Cache-Control: public, max-age=31536000, immutable` on uploads.
@@ -755,17 +739,26 @@ AMI_ID=$(aws ssm get-parameter \
   --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
   --query 'Parameter.Value' --output text)
 
-cat > /tmp/umat-user-data.sh <<'EOF'
+cat > /tmp/letgo-user-data.sh <<'EOF'
 #!/bin/bash
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update -y
 apt-get upgrade -y
-apt-get install -y nginx git curl ca-certificates jq postgresql-client
+apt-get install -y nginx git curl ca-certificates jq postgresql-client gnupg
 
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-apt-get install -y nodejs
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSLo /tmp/nodesource.asc https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
+fingerprint=$(gpg --batch --with-colons --show-keys /tmp/nodesource.asc |
+  awk -F: '$1=="pub"{primary=1} $1=="fpr" && primary {print $10; primary=0}')
+test "$fingerprint" = 6F71F525282841EEDAF851B42F59B5F99B1BE0B4
+gpg --batch --yes --dearmor -o /etc/apt/keyrings/letgo-nodesource.gpg /tmp/nodesource.asc
+chmod 0644 /etc/apt/keyrings/letgo-nodesource.gpg
+echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/letgo-nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main' \
+  > /etc/apt/sources.list.d/letgo-node22.list
+apt-get update -y
+apt-get install -y 'nodejs=22.*'
 
 # 2 GB swap keeps the Next.js build from being OOM-killed on a 2 GB instance.
 if [ ! -f /swapfile ]; then
@@ -788,7 +781,7 @@ INSTANCE_ID=$(aws ec2 run-instances \
   --iam-instance-profile Name="${STACK}-ec2" \
   --metadata-options HttpTokens=required,HttpPutResponseHopLimit=1,HttpEndpoint=enabled \
   --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":30,"VolumeType":"gp3","Encrypted":true,"DeleteOnTermination":true}}]' \
-  --user-data file:///tmp/umat-user-data.sh \
+  --user-data file:///tmp/letgo-user-data.sh \
   --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${STACK}-app},{Key=Project,Value=${STACK}},{Key=Environment,Value=production}]" \
   --query 'Instances[0].InstanceId' --output text)
 
@@ -798,7 +791,10 @@ aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
 The Ubuntu root device is `/dev/sda1`; the block-device mapping replaces the
 default 8 GB volume with 30 GB gp3.
 
-### 5.2 Elastic IP and DNS
+### 5.2 Optional Elastic IP and DNS
+
+For HTTP use the instance's auto-assigned public IPv4. For a stable IP or a DNS
+record that should survive stop/start, allocate an Elastic IP:
 
 ```bash
 ALLOC_ID=$(aws ec2 allocate-address --domain vpc \
@@ -855,9 +851,9 @@ instructions. The CloudWatch agent is already available as
 ### 6.1 Create the service user and release directories
 
 ```bash
-sudo useradd --system --create-home --shell /usr/sbin/nologin umat
-sudo mkdir -p /opt/umat-exchange/releases /var/log/umat-exchange
-sudo chown -R umat:umat /opt/umat-exchange /var/log/umat-exchange
+sudo useradd --system --create-home --shell /usr/sbin/nologin letgo
+sudo mkdir -p /opt/letgo-marketplace/releases /var/log/letgo-marketplace
+sudo chown -R letgo:letgo /opt/letgo-marketplace /var/log/letgo-marketplace
 ```
 
 Releases live in timestamped directories, with `current` as a symlink. This
@@ -865,58 +861,43 @@ makes updates and rollbacks much less stressful than editing a live checkout.
 
 ```bash
 RELEASE=$(date -u +%Y%m%d%H%M%S)
-sudo -u umat mkdir -p "/opt/umat-exchange/releases/$RELEASE"
-sudo -u umat -H git clone <YOUR_REPO_URL> "/opt/umat-exchange/releases/$RELEASE"
+sudo -u letgo mkdir -p "/opt/letgo-marketplace/releases/$RELEASE"
+sudo -u letgo -H git clone <YOUR_REPO_URL> "/opt/letgo-marketplace/releases/$RELEASE"
 
-sudo ln -sfn "/opt/umat-exchange/releases/$RELEASE" /opt/umat-exchange/current
+sudo ln -sfn "/opt/letgo-marketplace/releases/$RELEASE" /opt/letgo-marketplace/current
 ```
 
 For a private repository, install a read-only deploy key in
-`/home/umat/.ssh/` (`chmod 600`) and add the host key to `known_hosts` before
+`/home/letgo/.ssh/` (`chmod 600`) and add the host key to `known_hosts` before
 cloning. Do not use a personal access token in the remote URL.
 
 ### 6.2 Create the environment file
 
-Generate the database password already stored in `/etc/umat-db-password` during
-Phase 3. On this instance you can read it as root:
+Use the app password set in Phase 3, not the master password. On first setup,
+create `/etc/letgo-marketplace.env` with mode `0600`, owned by `letgo`, and
+edit it privately (do not enter secrets in command arguments). Percent-encode
+reserved characters in the database password before inserting it in the URL.
 
 ```bash
-DB_PASSWORD=$(sudo cat /etc/umat-db-password)
+sudo install -m 600 -o letgo -g letgo /dev/null /etc/letgo-marketplace.env
+sudoedit /etc/letgo-marketplace.env
 ```
 
-Write `/etc/umat-exchange.env` with mode `0600`, owned by `umat`:
-
-```bash
-sudo install -m 600 -o umat -g umat /dev/null /etc/umat-exchange.env
-
-sudo -u umat tee /etc/umat-exchange.env >/dev/null <<EOF
-NODE_ENV=production
-PORT=3000
-HOSTNAME=127.0.0.1
-APP_URL=https://${APP_DOMAIN}
-DATABASE_URL="postgresql://umat_app:${DB_PASSWORD}@${DB_ENDPOINT}:5432/umat_exchange?sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem"
-
-NEXT_PUBLIC_APP_NAME=UMaT Exchange
-NEXT_PUBLIC_CONTACT_EMAIL=exchange@umat.edu.gh
-
-REQUIRE_EMAIL_VERIFICATION=true
-ALLOWED_EMAIL_DOMAINS=umat.edu.gh
-
-STORAGE_DRIVER=s3
-AWS_REGION=${AWS_REGION}
-S3_BUCKET_NAME=${S3_BUCKET}
-S3_PUBLIC_BASE_URL=https://${IMAGE_DOMAIN}
-
-EMAIL_DRIVER=smtp
-SMTP_HOST=email-smtp.${AWS_REGION}.amazonaws.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=REPLACE_WITH_SES_SMTP_USER
-SMTP_PASSWORD=REPLACE_WITH_SES_SMTP_PASSWORD
-EMAIL_FROM="UMaT Exchange <no-reply@${APP_DOMAIN}>"
-
-SEED_DEMO=false
-EOF
+```dotenv
+NODE_ENV="production"
+PORT="3000"
+HOSTNAME="127.0.0.1"
+APP_URL="http://PUBLIC_IPV4"
+COOKIE_SECURE="false"
+DATABASE_URL="postgresql://letgo_app:ENCODED_PASSWORD@DB_ENDPOINT:5432/letgo?sslmode=verify-full&sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem"
+REQUIRE_EMAIL_VERIFICATION="false"
+ALLOWED_EMAIL_DOMAINS=""
+STORAGE_DRIVER="s3"
+AWS_REGION="eu-west-1"
+S3_BUCKET_NAME="REPLACE_WITH_BUCKET"
+S3_PUBLIC_BASE_URL=""
+EMAIL_DRIVER="console"
+SEED_DEMO="false"
 ```
 
 Notes:
@@ -941,14 +922,15 @@ MVP as long as the file is `0600` and never committed.
 
 ### 6.3 Build and migrate
 
-Run everything as the service user with the environment loaded. Use a current
+Run the build and migrations as the service user. Use a current
 Node.js 22 release (Prisma requires **22.12.0 or newer** on the 22 line):
 
 ```bash
-sudo -u umat -H bash -lc '
-  set -a; . /etc/umat-exchange.env; set +a
-  cd /opt/umat-exchange/current
+sudo -u letgo -H bash -lc '
+  cd /opt/letgo-marketplace/current
   npm ci --include=dev
+  npm audit
+  npm audit --omit=dev
   npm run build
 '
 ```
@@ -959,46 +941,48 @@ copies from the artifact; systemd supplies them through `EnvironmentFile`.
 Dev dependencies are required for the CLI and `tsx`, so do not use `--omit=dev`
 for the build and migrations.
 
-Apply migrations. `migrate deploy` is the only migration command that should run
-in production; `migrate dev` and `db seed` are forbidden.
+Make the private environment available to the Prisma CLI after building.
+Apply committed migrations and seed only the required categories. Do not use
+`migrate dev` or enable demo data on a deployed database.
 
 ```bash
-sudo -u umat -H bash -lc '
-  set -a; . /etc/umat-exchange.env; set +a
-  cd /opt/umat-exchange/current
+sudo -u letgo -H bash -euc '
+  cd /opt/letgo-marketplace/current
+  ln -s /etc/letgo-marketplace.env .env # first time in each release
   npm run db:deploy
+  SEED_DEMO=false ADMIN_EMAIL= npm run db:seed
 '
 ```
 
 ### 6.4 systemd service
 
-Create `/etc/systemd/system/umat-exchange.service`:
+Create `/etc/systemd/system/letgo-marketplace.service`:
 
 ```ini
 [Unit]
-Description=UMaT Exchange
+Description=LetGo Marketplace
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=umat
-Group=umat
-WorkingDirectory=/opt/umat-exchange/current/.next/standalone
-EnvironmentFile=/etc/umat-exchange.env
+User=letgo
+Group=letgo
+WorkingDirectory=/opt/letgo-marketplace/current/.next/standalone
+EnvironmentFile=/etc/letgo-marketplace.env
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=5
 
-StandardOutput=append:/var/log/umat-exchange/app.log
-StandardError=append:/var/log/umat-exchange/error.log
+StandardOutput=append:/var/log/letgo-marketplace/app.log
+StandardError=append:/var/log/letgo-marketplace/error.log
 
 UMask=0027
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/umat-exchange/current/.next/cache /var/log/umat-exchange
+ReadWritePaths=/opt/letgo-marketplace/current/.next/cache /var/log/letgo-marketplace
 
 [Install]
 WantedBy=multi-user.target
@@ -1007,12 +991,12 @@ WantedBy=multi-user.target
 Pre-create the log files so systemd does not create them as root:
 
 ```bash
-sudo install -m 640 -o umat -g umat /dev/null /var/log/umat-exchange/app.log
-sudo install -m 640 -o umat -g umat /dev/null /var/log/umat-exchange/error.log
+sudo install -m 640 -o letgo -g letgo /dev/null /var/log/letgo-marketplace/app.log
+sudo install -m 640 -o letgo -g letgo /dev/null /var/log/letgo-marketplace/error.log
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now umat-exchange
-sudo systemctl status umat-exchange --no-pager
+sudo systemctl enable --now letgo-marketplace
+sudo systemctl status letgo-marketplace --no-pager
 curl -s http://127.0.0.1:3000/api/health
 ```
 
@@ -1022,48 +1006,56 @@ database; check `DATABASE_URL`, the DB security group and RDS status.
 
 ### 6.5 Log rotation
 
-Create `/etc/logrotate.d/umat-exchange`:
+Create `/etc/logrotate.d/letgo-marketplace`:
 
 ```
-/var/log/umat-exchange/*.log {
+/var/log/letgo-marketplace/*.log {
   daily
   rotate 14
   compress
   missingok
   notifempty
   copytruncate
-  su umat umat
+  su letgo letgo
 }
 ```
 
 Validate:
 
 ```bash
-sudo logrotate -d /etc/logrotate.d/umat-exchange
+sudo logrotate -d /etc/logrotate.d/letgo-marketplace
 ```
 
 ---
 
 ## Phase 7 — Nginx and TLS
 
-### 7.1 Temporary HTTP config
+### 7.1 HTTP configuration (sufficient for a disposable workshop)
 
-Remove the default site and create a minimal HTTP reverse proxy so Certbot can
-complete the HTTP-01 challenge:
+Use your public IP or hostname as `APP_DOMAIN`. Leave the stock default site in
+place for unmatched hosts. If you already have a site file, copy it outside
+`sites-enabled` before editing. The webroot leaves room for optional HTTP-01
+validation later:
 
 ```bash
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo tee /etc/nginx/sites-available/umat-exchange >/dev/null <<EOF
+sudo install -d -m 0755 /var/www/letgo-marketplace-acme/.well-known/acme-challenge
+sudo tee /etc/nginx/sites-available/letgo-marketplace >/dev/null <<EOF
 server {
     listen 80;
     server_name ${APP_DOMAIN};
 
-    client_max_body_size 6m;
+    client_max_body_size 8m;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/letgo-marketplace-acme;
+        try_files \$uri =404;
+    }
 
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
@@ -1072,7 +1064,7 @@ server {
 }
 EOF
 
-sudo ln -sfn /etc/nginx/sites-available/umat-exchange /etc/nginx/sites-enabled/umat-exchange
+sudo ln -sfn /etc/nginx/sites-available/letgo-marketplace /etc/nginx/sites-enabled/letgo-marketplace
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -1082,28 +1074,38 @@ app's rate limiter trusts the first value, so appending with
 load balancer or CDN in front of Nginx, update this deliberately and only trust
 known proxies.
 
-### 7.2 Obtain the certificate
+For HTTP only, verify `http://${APP_DOMAIN}/api/health` and skip to Phase 8.
+Use disposable sign-ins until HTTPS is in place.
+
+### 7.2 Obtain a certificate (optional)
+
+First use a hostname with a public A record pointing to this instance and
+reachable port 80. Verify that a file placed in the ACME challenge directory is
+served publicly at `/.well-known/acme-challenge/<file>` before issuing:
 
 ```bash
-sudo apt-get install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d "${APP_DOMAIN}"
+sudo apt-get install -y certbot
+sudo certbot certonly --webroot -w /var/www/letgo-marketplace-acme -d "${APP_DOMAIN}"
+sudo install -m 0755 deploy/templates/reload-nginx.sh /etc/letsencrypt/renewal-hooks/deploy/letgo-reload-nginx
+sudo systemctl enable --now certbot.timer
 ```
 
 Certbot writes the certificate to `/etc/letsencrypt/live/${APP_DOMAIN}/` and
 installs a renewal timer. Test renewal without hitting rate limits:
 
 ```bash
-sudo certbot renew --dry-run
+sudo certbot renew --dry-run --run-deploy-hooks
 systemctl list-timers | grep -i certbot
 ```
 
 ### 7.3 Final Nginx configuration
 
-Replace the file with the complete configuration. The JSON access log is used by
-CloudWatch in Phase 9.
+Replace the file only after certificate issuance, keeping a backup. Set
+`APP_URL="https://YOUR_HOSTNAME"` and `COOKIE_SECURE="true"` in the environment
+file and restart LetGo. The JSON access log is used by CloudWatch in Phase 9.
 
 ```bash
-sudo tee /etc/nginx/sites-available/umat-exchange >/dev/null <<EOF
+sudo tee /etc/nginx/sites-available/letgo-marketplace >/dev/null <<EOF
 map \$http_upgrade \$connection_upgrade {
     default upgrade;
     ''      close;
@@ -1118,7 +1120,13 @@ log_format json_combined escape=json
 server {
     listen 80;
     server_name ${APP_DOMAIN};
-    return 301 https://\$host\$request_uri;
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/letgo-marketplace-acme;
+        try_files \$uri =404;
+    }
+    location / {
+        return 301 https://${APP_DOMAIN}\$request_uri;
+    }
 }
 
 server {
@@ -1133,12 +1141,11 @@ server {
     ssl_session_timeout 1d;
 
     server_tokens off;
-    client_max_body_size 6m;
+    client_max_body_size 8m;
+    proxy_hide_header Strict-Transport-Security;
 
-    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
-
-    access_log /var/log/nginx/umat-access.log json_combined;
-    error_log  /var/log/nginx/umat-error.log warn;
+    access_log /var/log/nginx/letgo-access.log json_combined;
+    error_log  /var/log/nginx/letgo-error.log warn;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
@@ -1167,15 +1174,15 @@ sudo nginx -t && sudo systemctl reload nginx
 `http2 on;` requires Nginx 1.25.1 or newer (Ubuntu 24.04 ships 1.24). If
 `nginx -t` rejects it, use `listen 443 ssl http2;` instead.
 
-The app also sets HSTS when it can detect HTTPS, and emits a nonce-based CSP.
-The Nginx header guarantees HSTS even if proxy protocol detection changes.
-Identical duplicate HSTS headers are harmless.
+The app emits a nonce-based CSP and sends a long HSTS policy on HTTPS. This
+example hides that HSTS header at Nginx for temporary domains. Evaluate HSTS
+separately for a stable production hostname; do not preload workshop domains.
 
 ### 7.4 Redirect and headers checkpoint
 
 ```bash
 curl -sI "http://${APP_DOMAIN}" | head -5          # expect 301
-curl -sI "https://${APP_DOMAIN}" | grep -i -E 'strict-transport|content-security|x-frame'
+curl -sI "https://${APP_DOMAIN}" | grep -i -E 'content-security|x-frame'
 curl -fsS "https://${APP_DOMAIN}/api/health"
 ```
 
@@ -1192,9 +1199,8 @@ Run interactively over Session Manager. The script prompts for name and email,
 generates a strong password and prints it **once**:
 
 ```bash
-sudo -u umat -H bash -lc '
-  set -a; . /etc/umat-exchange.env; set +a
-  cd /opt/umat-exchange/current
+sudo -u letgo -H bash -lc '
+  cd /opt/letgo-marketplace/current
   npm run create-admin
 '
 ```
@@ -1208,7 +1214,8 @@ interactive path or a secret injected by your deployment tool.
 
 ### 8.2 Functional smoke test
 
-Work through this list in a browser against the HTTPS domain:
+Work through this list in a browser against the configured origin. Use
+disposable credentials for HTTP.
 
 - [ ] Home page loads with images and no mixed-content or CSP errors.
 - [ ] Register a **non-admin** account with an allowed email domain.
@@ -1231,14 +1238,14 @@ Work through this list in a browser against the HTTPS domain:
 Useful server checks:
 
 ```bash
-sudo systemctl status umat-exchange nginx --no-pager
-sudo tail -n 50 /var/log/umat-exchange/error.log
-sudo tail -n 20 /var/log/nginx/umat-error.log
-aws s3 ls "s3://${S3_BUCKET}/listings/" --recursive | head
+sudo systemctl status letgo-marketplace nginx --no-pager
+sudo tail -n 50 /var/log/letgo-marketplace/error.log
+sudo tail -n 20 /var/log/nginx/letgo-error.log
 ```
 
-> Never run `npm run db:seed` in production. `SEED_DEMO=false` is a guard, not a
-> licence to seed. The seed also creates demo accounts with a known password.
+Inspect image keys in the S3 Console with your human operator role. The app
+instance role cannot list the bucket. Never use `SEED_DEMO=true` on a deployed
+database: it creates demo accounts with a known password.
 
 ---
 
@@ -1272,26 +1279,26 @@ Create `/opt/aws/amazon-cloudwatch-agent/etc/config.json`:
       "files": {
         "collect_list": [
           {
-            "file_path": "/var/log/umat-exchange/app.log",
-            "log_group_name": "/umat-exchange/app",
+            "file_path": "/var/log/letgo-marketplace/app.log",
+            "log_group_name": "/letgo-marketplace/app",
             "log_stream_name": "{instance_id}",
             "timezone": "UTC"
           },
           {
-            "file_path": "/var/log/umat-exchange/error.log",
-            "log_group_name": "/umat-exchange/error",
+            "file_path": "/var/log/letgo-marketplace/error.log",
+            "log_group_name": "/letgo-marketplace/error",
             "log_stream_name": "{instance_id}",
             "timezone": "UTC"
           },
           {
-            "file_path": "/var/log/nginx/umat-access.log",
-            "log_group_name": "/umat-exchange/nginx-access",
+            "file_path": "/var/log/nginx/letgo-access.log",
+            "log_group_name": "/letgo-marketplace/nginx-access",
             "log_stream_name": "{instance_id}",
             "timezone": "UTC"
           },
           {
-            "file_path": "/var/log/nginx/umat-error.log",
-            "log_group_name": "/umat-exchange/nginx-error",
+            "file_path": "/var/log/nginx/letgo-error.log",
+            "log_group_name": "/letgo-marketplace/nginx-error",
             "log_stream_name": "{instance_id}",
             "timezone": "UTC"
           }
@@ -1300,7 +1307,7 @@ Create `/opt/aws/amazon-cloudwatch-agent/etc/config.json`:
     }
   },
   "metrics": {
-    "namespace": "umat-exchange",
+    "namespace": "letgo-marketplace",
     "append_dimensions": {
       "InstanceId": "${aws:InstanceId}"
     },
@@ -1334,10 +1341,10 @@ sudo systemctl status amazon-cloudwatch-agent --no-pager
 Verify logs arrive:
 
 ```bash
-aws logs describe-log-groups --log-group-name-prefix /umat-exchange \
+aws logs describe-log-groups --log-group-name-prefix /letgo-marketplace \
   --query 'logGroups[].logGroupName'
 
-aws logs describe-log-streams --log-group-name /umat-exchange/app \
+aws logs describe-log-streams --log-group-name /letgo-marketplace/app \
   --order-by LastEventTime --descending --max-items 1
 ```
 
@@ -1346,7 +1353,7 @@ Set retention so logs do not accumulate forever:
 ```bash
 for group in app error nginx-access nginx-error; do
   aws logs put-retention-policy \
-    --log-group-name "/umat-exchange/$group" \
+    --log-group-name "/letgo-marketplace/$group" \
     --retention-in-days 30
 done
 ```
@@ -1462,16 +1469,16 @@ Turn the JSON access log into a metric:
 
 ```bash
 aws logs put-metric-filter \
-  --log-group-name /umat-exchange/nginx-access \
+  --log-group-name /letgo-marketplace/nginx-access \
   --filter-name nginx-5xx \
   --filter-pattern '{ $.status >= 500 }' \
   --metric-transformations \
-  'metricName=Nginx5xx,metricNamespace=umat-exchange,metricValue=1,defaultValue=0'
+  'metricName=Nginx5xx,metricNamespace=letgo-marketplace,metricValue=1,defaultValue=0'
 
 aws cloudwatch put-metric-alarm \
   --alarm-name "${STACK}-nginx-5xx" \
   --alarm-description "More than 10 server errors in 5 minutes" \
-  --namespace umat-exchange --metric-name Nginx5xx \
+  --namespace letgo-marketplace --metric-name Nginx5xx \
   --statistic Sum --period 300 --evaluation-periods 1 \
   --threshold 10 --comparison-operator GreaterThanThreshold \
   --treat-missing-data notBreaching \
@@ -1485,7 +1492,7 @@ CloudWatch metrics alone cannot:
 
 ```bash
 HC_ID=$(aws route53 create-health-check \
-  --caller-reference "umat-$(date +%s)" \
+  --caller-reference "letgo-$(date +%s)" \
   --health-check-config "{
     \"Type\":\"HTTPS\",
     \"FullyQualifiedDomainName\":\"${APP_DOMAIN}\",
@@ -1568,7 +1575,7 @@ Recover a deleted object:
 
 ### 10.3 Configuration and secrets
 
-- Keep an encrypted copy of `/etc/umat-exchange.env` in the team password
+- Keep an encrypted copy of `/etc/letgo-marketplace.env` in the team password
   manager. Do not store it in Git or an unencrypted laptop folder.
 - Record the S3 bucket name, DB endpoint, Elastic IP, hosted zone and
   certificate expiry in the operations notes.
@@ -1591,34 +1598,37 @@ A backup is not real until it has been restored. Once per semester:
 ### 11.1 Build a new release
 
 ```bash
-cd /opt/umat-exchange
+cd /opt/letgo-marketplace
 RELEASE=$(date -u +%Y%m%d%H%M%S)
-sudo -u umat mkdir -p "releases/$RELEASE"
-sudo -u umat -H git clone <YOUR_REPO_URL> "releases/$RELEASE"
+sudo -u letgo mkdir -p "releases/$RELEASE"
+sudo -u letgo -H git clone <YOUR_REPO_URL> "releases/$RELEASE"
 
-sudo -u umat -H bash -lc "
-  set -a; . /etc/umat-exchange.env; set +a
-  cd /opt/umat-exchange/releases/$RELEASE
+sudo -u letgo -H bash -euc "
+  cd /opt/letgo-marketplace/releases/$RELEASE
   git checkout <RELEASE_TAG>
   npm ci --include=dev
+  npm audit
+  npm audit --omit=dev
   npm run build
+  ln -s /etc/letgo-marketplace.env .env
   npm run db:deploy
+  SEED_DEMO=false ADMIN_EMAIL= npm run db:seed
 "
 ```
 
 Then switch and restart:
 
 ```bash
-sudo ln -sfn "/opt/umat-exchange/releases/$RELEASE" /opt/umat-exchange/current
-sudo systemctl restart umat-exchange
+sudo ln -sfn "/opt/letgo-marketplace/releases/$RELEASE" /opt/letgo-marketplace/current
+sudo systemctl restart letgo-marketplace
 curl -fsS "https://${APP_DOMAIN}/api/health"
 ```
 
 If the health check fails, switch back immediately:
 
 ```bash
-sudo ln -sfn "/opt/umat-exchange/releases/<PREVIOUS_RELEASE>" /opt/umat-exchange/current
-sudo systemctl restart umat-exchange
+sudo ln -sfn "/opt/letgo-marketplace/releases/<PREVIOUS_RELEASE>" /opt/letgo-marketplace/current
+sudo systemctl restart letgo-marketplace
 curl -fsS "https://${APP_DOMAIN}/api/health"
 ```
 
@@ -1633,16 +1643,17 @@ Keep the last two releases and prune older ones after a successful soak period.
 - Never edit an applied migration. Add a new one.
 - If a migration is destructive or fails halfway, rollback may require restoring
   the pre-deploy snapshot. Know that before you start.
-- `prisma migrate dev`, `prisma db push` and `prisma db seed` are development
-  commands. Do not run them against production.
+- Do not use `prisma migrate dev` or `prisma db push` in production.
+  Run `npm run db:seed` only for required categories, with `SEED_DEMO=false`
+  and no bootstrap administrator values.
 
 ### 11.3 Post-deploy check
 
 ```bash
 curl -fsS "https://${APP_DOMAIN}/api/health"
-curl -sI "https://${APP_DOMAIN}" | grep -i strict-transport
-sudo systemctl status umat-exchange --no-pager
-sudo tail -n 50 /var/log/umat-exchange/error.log
+curl -sI "https://${APP_DOMAIN}" | grep -i content-security-policy
+sudo systemctl status letgo-marketplace --no-pager
+sudo tail -n 50 /var/log/letgo-marketplace/error.log
 ```
 
 Then sign in, open a listing, upload an image and check the admin dashboard.
@@ -1661,11 +1672,12 @@ Keep the previous release on disk until those checks pass.
 - [ ] S3 Block Public Access is on. Images are served by CloudFront OAC or
       presigned URLs.
 - [ ] No IAM access keys exist on the instance or in the repository.
-- [ ] `/etc/umat-exchange.env` is `0600`, owned by `umat`; secrets are not in
+- [ ] `/etc/letgo-marketplace.env` is `0600`, owned by `letgo`; secrets are not in
       Git.
 - [ ] `APP_URL` is the exact HTTPS origin; cookies are `Secure`, `HttpOnly` and
       `SameSite=Lax`.
-- [ ] TLS is valid, HTTP redirects to HTTPS, and HSTS is present.
+- [ ] TLS is valid and HTTP redirects to HTTPS. For temporary domains do not
+      serve a long HSTS policy or preload them.
 - [ ] `SEED_DEMO=false`; no demo accounts exist in production.
 - [ ] `REQUIRE_EMAIL_VERIFICATION=true` and SMTP is confirmed working.
 - [ ] `ALLOWED_EMAIL_DOMAINS` is set if the marketplace is campus-only.
@@ -1681,8 +1693,8 @@ Weekly:
 
 ```bash
 df -h /
-sudo systemctl status umat-exchange nginx --no-pager
-sudo tail -n 100 /var/log/umat-exchange/error.log
+sudo systemctl status letgo-marketplace nginx --no-pager
+sudo tail -n 100 /var/log/letgo-marketplace/error.log
 aws cloudwatch describe-alarms --state-value ALARM \
   --query 'MetricAlarms[].AlarmName' --output text
 ```
@@ -1699,17 +1711,14 @@ Monthly:
 ### 12.3 Rotating the database password
 
 ```bash
-NEW_PASSWORD=$(openssl rand -hex 24)
-
-PGPASSWORD="$MASTER_PASS" psql \
-  "host=$DB_ENDPOINT port=5432 dbname=umat_exchange user=$MASTER_USER sslmode=require" \
-  -c "ALTER ROLE umat_app WITH PASSWORD '$NEW_PASSWORD';"
+psql -X -W "host=$DB_ENDPOINT port=5432 dbname=letgo user=letgo_admin sslmode=verify-full sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem"
 ```
 
-Update `DATABASE_URL` in `/etc/umat-exchange.env`, then:
+Use `\password letgo_app` interactively, then `\q`. Update `DATABASE_URL` in
+`/etc/letgo-marketplace.env` with the percent-encoded new password, then:
 
 ```bash
-sudo systemctl restart umat-exchange
+sudo systemctl restart letgo-marketplace
 curl -fsS "https://${APP_DOMAIN}/api/health"
 ```
 
@@ -1723,7 +1732,7 @@ the DB password.
   the role, then restart the app. There are no static keys to rotate.
 - If the database password leaks, rotate it as above.
 - If an SMTP credential leaks, disable it at the provider and update
-  `/etc/umat-exchange.env`.
+  `/etc/letgo-marketplace.env`.
 - Review CloudWatch Logs and CloudTrail for the affected window.
 
 ### 12.5 Single-instance caveat
@@ -1740,12 +1749,12 @@ stops at one instance.
 
 | Symptom | Check |
 | --- | --- |
-| `502 Bad Gateway` from Nginx | `systemctl status umat-exchange`; app listening on `127.0.0.1:3000`; `HOSTNAME`/`PORT`; error log |
+| `502 Bad Gateway` from Nginx | `systemctl status letgo-marketplace`; app listening on `127.0.0.1:3000`; `HOSTNAME`/`PORT`; error log |
 | `504` on upload | Nginx `client_max_body_size`; upload size limit is 5 MB per image; `proxy_read_timeout` |
 | `P1001` / database unreachable | DB security group, private subnet association, RDS status, password |
 | Database certificate error | Check the RDS DNS endpoint and the readable `sslrootcert` CA bundle; keep `sslmode=verify-full` |
 | `prisma migrate deploy` fails on `pg_trgm` | Create the extension as the master role first (Phase 3.4) |
-| `prisma migrate deploy` permission error | `umat_app` needs `USAGE, CREATE` on schema `public` |
+| `prisma migrate deploy` permission error | `letgo_app` needs `USAGE, CREATE` on schema `public` |
 | Login redirect loop | `APP_URL` must match the public HTTPS origin exactly; clear cookies; check `X-Forwarded-Proto` |
 | Images 403/404 | Instance role, bucket name/region, `S3_PUBLIC_BASE_URL`, CloudFront OAC, object key prefix |
 | Presigned image URLs expire | Expected after one hour. Use CloudFront or shorten page cache lifetime |
@@ -1760,9 +1769,9 @@ stops at one instance.
 Useful log commands:
 
 ```bash
-sudo journalctl -u umat-exchange -n 100 --no-pager
-sudo tail -f /var/log/umat-exchange/error.log
-sudo tail -f /var/log/nginx/umat-error.log
+sudo journalctl -u letgo-marketplace -n 100 --no-pager
+sudo tail -f /var/log/letgo-marketplace/error.log
+sudo tail -f /var/log/nginx/letgo-error.log
 sudo tail -f /var/log/cloud-init-output.log     # first boot only
 ```
 
@@ -1770,7 +1779,7 @@ sudo tail -f /var/log/cloud-init-output.log     # first boot only
 
 ## Appendix A — Production environment reference
 
-Complete `/etc/umat-exchange.env` shape. Values in angle brackets are
+Complete `/etc/letgo-marketplace.env` shape. Values in angle brackets are
 placeholders.
 
 ```dotenv
@@ -1778,13 +1787,13 @@ NODE_ENV=production
 PORT=3000
 HOSTNAME=127.0.0.1
 APP_URL=https://<APP_DOMAIN>
-DATABASE_URL="postgresql://umat_app:<DB_PASSWORD>@<DB_ENDPOINT>:5432/umat_exchange?sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem"
+DATABASE_URL="postgresql://letgo_app:<ENCODED_DB_PASSWORD>@<DB_ENDPOINT>:5432/letgo?sslmode=verify-full&sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem"
 
-NEXT_PUBLIC_APP_NAME=UMaT Exchange
+NEXT_PUBLIC_APP_NAME="LetGo Marketplace"
 NEXT_PUBLIC_CONTACT_EMAIL=<CONTACT_EMAIL>
 
 REQUIRE_EMAIL_VERIFICATION=true
-ALLOWED_EMAIL_DOMAINS=umat.edu.gh
+ALLOWED_EMAIL_DOMAINS=
 # COOKIE_SECURE defaults to true when APP_URL is https://
 
 STORAGE_DRIVER=s3
@@ -1799,7 +1808,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=<SES_SMTP_USER>
 SMTP_PASSWORD=<SES_SMTP_PASSWORD>
-EMAIL_FROM="UMaT Exchange <no-reply@<APP_DOMAIN>>"
+EMAIL_FROM="LetGo Marketplace <no-reply@<APP_DOMAIN>>"
 
 SEED_DEMO=false
 ```
@@ -1818,16 +1827,16 @@ else.
 
 | Resource | Name / setting | Notes |
 | --- | --- | --- |
-| VPC | `umat-exchange-vpc`, `10.20.0.0/16` | 2 public + 2 private subnets, 2 AZs |
-| Security groups | `umat-exchange-app`, `umat-exchange-db` | 80/443 public; 5432 app SG only |
+| VPC | `letgo-marketplace-vpc`, `10.20.0.0/16` | 2 public + 2 private subnets, 2 AZs |
+| Security groups | `letgo-marketplace-app`, `letgo-marketplace-db` | 80/443 public; 5432 app SG only |
 | EC2 | `t3.small`, 30 GB gp3, Ubuntu 24.04 | Elastic IP, IMDSv2, no SSH |
-| IAM role | `umat-exchange-ec2` | S3 prefix policy + CloudWatch + SSM |
-| RDS | `umat-exchange-db`, PostgreSQL 16, `db.t4g.micro` | Private, 20 GB gp3, 14-day backups |
-| S3 | `umat-exchange-images-<account>` | BPA on, SSE, versioned, lifecycle |
+| IAM role | `letgo-marketplace-ec2` | S3 prefix policy + CloudWatch + SSM |
+| RDS | `letgo-marketplace-db`, PostgreSQL 16, `db.t4g.micro` | Private, 20 GB gp3, 14-day backups |
+| S3 | `letgo-marketplace-images-<account>` | BPA on, SSE, versioned, lifecycle |
 | CloudFront | optional `images.<domain>` | OAC, ACM cert in us-east-1 |
 | CloudWatch | 4 log groups, 5–7 alarms, SNS topic | 30-day retention |
 | Nginx | TLS via Certbot | reverse proxy to `127.0.0.1:3000` |
-| systemd | `umat-exchange.service` | restart always, hardening enabled |
+| systemd | `letgo-marketplace.service` | restart always, hardening enabled |
 
 ### B.2 Approximate monthly cost
 

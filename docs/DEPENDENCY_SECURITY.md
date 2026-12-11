@@ -37,7 +37,7 @@ so Prisma 7 does not report them for removal. No database changes or new SQL
 migrations are needed.
 
 Use Node 22.12+ on the Node 22 line. Install the AWS RDS CA bundle and use
-`sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem` in the
+`sslmode=verify-full&sslrootcert=/etc/letgo-marketplace/certs/rds-global-bundle.pem` in the
 server's `DATABASE_URL`, keeping the existing RDS DNS endpoint, database, and
 role. On Linux the CLI uses the full bundle through OpenSSL; the runtime
 adapter loads it from the connection string. Build and migrate in the release
