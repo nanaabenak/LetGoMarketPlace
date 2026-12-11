@@ -1,0 +1,22 @@
+[Unit]
+Description=LetGo Marketplace
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=letgo
+Group=letgo
+WorkingDirectory=/opt/letgo-marketplace/current/.next/standalone
+EnvironmentFile=/etc/letgo-marketplace.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
