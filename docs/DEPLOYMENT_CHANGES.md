@@ -49,13 +49,23 @@ meaning. The database/bucket *names* are arbitrary — you may keep existing one
 - `public/logo.svg`, `src/app/icon.svg` — new black & gold brand mark.
 - `src/config/app.ts`, `src/app/globals.css` — new palette and categories.
 
-Build and deploy exactly as before:
+For the dependency-security update, build with Node 22.12+ on the Node 22
+line. The build now packages the static assets automatically:
 
 ```bash
-npm ci
-npm run build          # generates Prisma client + standalone server
-# ship .next/standalone + .next/static + public, then restart the service
+npm ci --include=dev
+npm run build
+# Ship .next/standalone, then restart the service.
 ```
+
+For an existing RDS deployment, install the RDS CA bundle and update the
+existing `DATABASE_URL` query parameters to
+`sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem`
+as shown in the [AWS runbook](AWS_DEPLOYMENT.md). Keep your existing endpoint,
+database, and role. Prisma 7 uses a PostgreSQL driver adapter at runtime and
+the release checkout's CLI for `npm run db:deploy`; there are no new schema
+migrations. Keep runtime variables in the systemd `EnvironmentFile`: the build
+does not ship `.env` files.
 
 ## Upgrading an existing deployment
 

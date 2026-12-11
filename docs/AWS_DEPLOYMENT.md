@@ -605,20 +605,30 @@ PGPASSWORD="$DB_PASSWORD" psql \
   -c 'select current_user, current_database();'
 ```
 
-The connection string is stored only in the server environment file:
+Install the AWS RDS CA bundle on the EC2 instance (before the build and
+migration in Phase 6). Use the RDS DNS endpoint, not an IP address, so it can be
+checked against the server certificate:
+
+```bash
+curl -fsSLo /tmp/rds-global-bundle.pem \
+  https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+sudo install -m 0644 /tmp/rds-global-bundle.pem /etc/ssl/certs/rds-global-bundle.pem
+```
+
+Store the connection string only in the server environment file:
 
 ```dotenv
-DATABASE_URL="postgresql://umat_app:PASSWORD@DB_ENDPOINT:5432/umat_exchange?sslmode=require"
+DATABASE_URL="postgresql://umat_app:PASSWORD@DB_ENDPOINT:5432/umat_exchange?sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem"
 ```
 
 `CREATEDB` is not needed in production because `prisma migrate deploy` does not
 use a shadow database.
 
-> **TLS verification:** `sslmode=require` encrypts traffic but does not verify
-> the RDS certificate chain. For stricter verification, download the RDS global
-> bundle to `/etc/ssl/certs/rds-global-bundle.pem` and append
-> `&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem&sslmode=verify-full` to
-> `DATABASE_URL`.
+Prisma 7 uses the PostgreSQL driver adapter at runtime. Use the CA path with
+`sslmode=verify-full` instead of relying on the old `sslmode=require` example.
+`prisma.config.ts` translates these settings for the migration engine and uses
+the full PEM bundle with OpenSSL on Linux. This does not require a change to
+the database name, user, schema, or migration history.
 
 ---
 
@@ -884,7 +894,7 @@ NODE_ENV=production
 PORT=3000
 HOSTNAME=127.0.0.1
 APP_URL=https://${APP_DOMAIN}
-DATABASE_URL=postgresql://umat_app:${DB_PASSWORD}@${DB_ENDPOINT}:5432/umat_exchange?sslmode=require
+DATABASE_URL="postgresql://umat_app:${DB_PASSWORD}@${DB_ENDPOINT}:5432/umat_exchange?sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem"
 
 NEXT_PUBLIC_APP_NAME=UMaT Exchange
 NEXT_PUBLIC_CONTACT_EMAIL=exchange@umat.edu.gh
@@ -931,7 +941,8 @@ MVP as long as the file is `0600` and never committed.
 
 ### 6.3 Build and migrate
 
-Run everything as the service user with the environment loaded:
+Run everything as the service user with the environment loaded. Use a current
+Node.js 22 release (Prisma requires **22.12.0 or newer** on the 22 line):
 
 ```bash
 sudo -u umat -H bash -lc '
@@ -942,9 +953,11 @@ sudo -u umat -H bash -lc '
 '
 ```
 
-`npm run build` runs `prisma generate && next build`. Dev dependencies are
-required because Prisma CLI and `tsx` are used for migrations and admin
-creation, so do not use `--omit=dev`.
+`npm run build` generates the Prisma client, builds Next.js and packages
+`.next/static` and `public` into `.next/standalone`. It removes environment file
+copies from the artifact; systemd supplies them through `EnvironmentFile`.
+Dev dependencies are required for the CLI and `tsx`, so do not use `--omit=dev`
+for the build and migrations.
 
 Apply migrations. `migrate deploy` is the only migration command that should run
 in production; `migrate dev` and `db seed` are forbidden.
@@ -953,19 +966,7 @@ in production; `migrate dev` and `db seed` are forbidden.
 sudo -u umat -H bash -lc '
   set -a; . /etc/umat-exchange.env; set +a
   cd /opt/umat-exchange/current
-  npx prisma migrate deploy
-'
-```
-
-Copy the static assets beside the standalone server:
-
-```bash
-cd /opt/umat-exchange/current
-sudo -u umat bash -c '
-  rm -rf .next/standalone/.next/static .next/standalone/public
-  cp -r .next/static .next/standalone/.next/
-  cp -r public .next/standalone/
-  mkdir -p .next/cache
+  npm run db:deploy
 '
 ```
 
@@ -1601,11 +1602,7 @@ sudo -u umat -H bash -lc "
   git checkout <RELEASE_TAG>
   npm ci --include=dev
   npm run build
-  npx prisma migrate deploy
-  rm -rf .next/standalone/.next/static .next/standalone/public
-  cp -r .next/static .next/standalone/.next/
-  cp -r public .next/standalone/
-  mkdir -p .next/cache
+  npm run db:deploy
 "
 ```
 
@@ -1745,14 +1742,15 @@ stops at one instance.
 | --- | --- |
 | `502 Bad Gateway` from Nginx | `systemctl status umat-exchange`; app listening on `127.0.0.1:3000`; `HOSTNAME`/`PORT`; error log |
 | `504` on upload | Nginx `client_max_body_size`; upload size limit is 5 MB per image; `proxy_read_timeout` |
-| `P1001` / database unreachable | DB security group, private subnet association, RDS status, `sslmode=require`, password |
+| `P1001` / database unreachable | DB security group, private subnet association, RDS status, password |
+| Database certificate error | Check the RDS DNS endpoint and the readable `sslrootcert` CA bundle; keep `sslmode=verify-full` |
 | `prisma migrate deploy` fails on `pg_trgm` | Create the extension as the master role first (Phase 3.4) |
 | `prisma migrate deploy` permission error | `umat_app` needs `USAGE, CREATE` on schema `public` |
 | Login redirect loop | `APP_URL` must match the public HTTPS origin exactly; clear cookies; check `X-Forwarded-Proto` |
 | Images 403/404 | Instance role, bucket name/region, `S3_PUBLIC_BASE_URL`, CloudFront OAC, object key prefix |
 | Presigned image URLs expire | Expected after one hour. Use CloudFront or shorten page cache lifetime |
 | Build killed / OOM | Confirm 2 GB swap; build in CI; temporarily resize to `t3.medium` |
-| `next: command not found` during build | `npm ci --include=dev`; Node 20+ installed |
+| `next: command not found` during build | `npm ci --include=dev`; Node.js 22.12+ on the 22 line |
 | Certbot challenge fails | DNS points at the Elastic IP; port 80 open; no other server block claims the name |
 | CloudWatch agent not starting | `journalctl -u amazon-cloudwatch-agent`; config JSON validity; instance role attached |
 | Alarms stuck in `INSUFFICIENT_DATA` | Wrong dimensions; confirm with `aws cloudwatch list-metrics` |
@@ -1780,7 +1778,7 @@ NODE_ENV=production
 PORT=3000
 HOSTNAME=127.0.0.1
 APP_URL=https://<APP_DOMAIN>
-DATABASE_URL=postgresql://umat_app:<DB_PASSWORD>@<DB_ENDPOINT>:5432/umat_exchange?sslmode=require
+DATABASE_URL="postgresql://umat_app:<DB_PASSWORD>@<DB_ENDPOINT>:5432/umat_exchange?sslmode=verify-full&sslrootcert=/etc/ssl/certs/rds-global-bundle.pem"
 
 NEXT_PUBLIC_APP_NAME=UMaT Exchange
 NEXT_PUBLIC_CONTACT_EMAIL=<CONTACT_EMAIL>

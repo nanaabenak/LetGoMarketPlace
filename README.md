@@ -39,18 +39,19 @@ Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
 
 ### 1. Prerequisites
 
-- Node.js 20+ (developed on Node 24)
+- Node.js 22.12+ on the Node 22 LTS line (recommended for AWS), or Node.js 24+
 - PostgreSQL 14+ running locally
 - npm 10+
 
 ### 2. Install dependencies
 
 ```bash
-npm install
+npm ci
+npm run db:generate
 ```
 
-> If your npm version blocks lifecycle scripts, run `npm rebuild @node-rs/argon2`
-> and `npx prisma generate` once after installing.
+The generated Prisma client is not committed. Regenerate it after installing
+dependencies or changing the Prisma schema. `npm run build` does this automatically.
 
 ### 3. Create the database and role
 
@@ -134,12 +135,13 @@ Open <http://localhost:3000>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the development server |
-| `npm run build` | Generate Prisma client and build for production |
+| `npm run build` | Generate Prisma client, build for production, and package `.next/standalone` |
 | `npm start` | Run the production build |
 | `npm run typecheck` | TypeScript without emitting files |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright browser tests (seeds demo data first) |
+| `npm run db:generate` | Generate the Prisma client |
 | `npm run db:migrate` | Create/apply a migration in development |
 | `npm run db:deploy` | Apply migrations in production |
 | `npm run db:seed` | Seed categories and optional demo data |
@@ -153,24 +155,41 @@ Open <http://localhost:3000>.
 npm run typecheck
 npm run lint
 npm test          # unit tests: validation, phone/WhatsApp, filters, permissions
-npm run test:e2e  # requires Chromium: npx playwright install chromium
+```
+
+For browser tests, set `TEST_DATABASE_URL` in `.env` to the separate, disposable
+`letgo_test` database created above (using the same local role), and set
+`SEED_DEMO=true` and `DEMO_PASSWORD` in `.env` as shown earlier. Prepare the test database once:
+
+```bash
+# Example for the local role/database above; match the values in your .env.
+DATABASE_URL=postgresql://letgo_app:letgo_local_dev@127.0.0.1:5432/letgo_test npm run db:deploy
+npx playwright install --no-shell chromium
+npm run test:e2e
 ```
 
 Stop `npm run dev` before running E2E: Next.js 16 allows only one dev server per
 project directory, and Playwright starts its own on port 3100. The E2E suite
-reseeds the local database, creates a known administrator and exercises
+reseeds the test database, creates a known administrator and exercises
 registration, login, marketplace search, favourites, WhatsApp contact, listing
 create/edit/sold/delete, admin moderation, authorization boundaries and mobile
 layout. **Never point E2E tests at a production database.** Override the base URL
 with `E2E_BASE_URL` and the admin password with `E2E_ADMIN_PASSWORD`.
 
-To run the browser suite against an already-built production server instead,
-build and start it on another port, then point Playwright at it:
+To run the browser suite against the standalone build, start the server with
+the test database, then point Playwright at it from a second terminal. Enable
+`E2E_MAIL_TESTS` to include verification and password reset with the console
+driver and a local SMTP capture server. No real email is sent.
 
 ```bash
 npm run build
-PORT=3200 npm start &
-E2E_BASE_URL=http://localhost:3200 npx playwright test
+DATABASE_URL=postgresql://letgo_app:letgo_local_dev@127.0.0.1:5432/letgo_test \
+  APP_URL=http://127.0.0.1:3200 COOKIE_SECURE=false EMAIL_DRIVER=console \
+  REQUIRE_EMAIL_VERIFICATION=false STORAGE_DRIVER=local ALLOWED_EMAIL_DOMAINS="" \
+  PORT=3200 HOSTNAME=127.0.0.1 node .next/standalone/server.js
+
+# Second terminal: keep DATABASE_URL pointed at the regular dev DB in .env.
+E2E_BASE_URL=http://127.0.0.1:3200 E2E_MAIL_TESTS=true npm run test:e2e
 ```
 
 ## Configuration and rebranding
@@ -196,6 +215,8 @@ a gold accent) defined in `src/config/app.ts` and `src/app/globals.css`.
 - [AWS deployment](docs/AWS_DEPLOYMENT.md) — EC2 + RDS + S3 + CloudWatch + Nginx.
 - [Deployment changes](docs/DEPLOYMENT_CHANGES.md) — what the LetGo rebrand
   changes for deployment (names, env vars, cookies).
+- [Dependency remediation](docs/DEPENDENCY_SECURITY.md) — patched versions,
+  verification results, and rollout changes.
 - [User guide](docs/USER_GUIDE.md) — buyer, seller and administrator walkthrough.
 
 ## Deployment summary
