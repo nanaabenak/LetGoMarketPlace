@@ -1,4 +1,4 @@
-import type { Role } from "@prisma/client";
+import type { Role } from "@/generated/prisma/enums";
 
 type ListingOwner = { sellerId: string };
 type Viewer = { id: string; role: Role } | null | undefined;

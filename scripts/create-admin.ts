@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import { hash } from "@node-rs/argon2";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { appConfig } from "../src/config/app";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const ARGON_OPTIONS = {
   algorithm: 2, // Argon2id

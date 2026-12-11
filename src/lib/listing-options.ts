@@ -1,4 +1,4 @@
-import type { ItemCondition, ListingType } from "@prisma/client";
+import type { ItemCondition, ListingType } from "@/generated/prisma/enums";
 
 export const listingTypes: { value: ListingType; label: string }[] = [
   { value: "SALE", label: "For sale" },

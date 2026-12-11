@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
-import { PrismaClient } from "@prisma/client";
 import { hash } from "@node-rs/argon2";
+import { createPrismaClient } from "../../src/lib/prisma-client";
+import { ADMIN } from "./helpers";
 
 /**
  * Prepares a deterministic local database for end-to-end tests:
@@ -8,8 +9,6 @@ import { hash } from "@node-rs/argon2";
  * account is created. Never point E2E runs at production.
  */
 export default async function globalSetup(): Promise<void> {
-  process.loadEnvFile?.(".env");
-
   if (process.env.NODE_ENV === "production") {
     throw new Error("Refusing to seed demo data for E2E with NODE_ENV=production.");
   }
@@ -19,14 +18,16 @@ export default async function globalSetup(): Promise<void> {
     );
   }
 
-  execSync("npx prisma db seed", {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) throw new Error("TEST_DATABASE_URL is required.");
+  execSync("npm run db:seed", {
     stdio: "inherit",
-    env: process.env,
+    env: { ...process.env, DATABASE_URL: url, ADMIN_EMAIL: "" },
   });
 
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient({ url });
   try {
-    const passwordHash = await hash(process.env.E2E_ADMIN_PASSWORD ?? "AdminDemo1234!", {
+    const passwordHash = await hash(ADMIN.password, {
       algorithm: 2,
       memoryCost: 19_456,
       timeCost: 2,
@@ -35,11 +36,11 @@ export default async function globalSetup(): Promise<void> {
     });
 
     await prisma.user.upsert({
-      where: { email: "admin@demo.letgo.local" },
+      where: { email: ADMIN.email },
       update: { passwordHash, role: "ADMIN", status: "ACTIVE", emailVerifiedAt: new Date() },
       create: {
         name: "E2E Administrator",
-        email: "admin@demo.letgo.local",
+        email: ADMIN.email,
         passwordHash,
         role: "ADMIN",
         status: "ACTIVE",

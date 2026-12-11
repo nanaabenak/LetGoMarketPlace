@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export const DEMO_PASSWORD = "Demo1234!";
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "Demo1234!";
 export const DEMO_USERS = {
   alex: "alex@demo.letgo.local",
   maria: "maria@demo.letgo.local",
@@ -8,7 +8,7 @@ export const DEMO_USERS = {
 } as const;
 export const ADMIN = {
   email: "admin@demo.letgo.local",
-  password: "AdminDemo1234!",
+  password: process.env.E2E_ADMIN_PASSWORD ?? "AdminDemo1234!",
 } as const;
 
 export async function login(

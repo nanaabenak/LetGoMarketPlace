@@ -1,8 +1,9 @@
-import { PrismaClient, Prisma } from "@prisma/client";
+import { Prisma } from "../src/generated/prisma/client";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import { hash } from "@node-rs/argon2";
 import { appConfig } from "../src/config/app";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const ARGON_OPTIONS = {
   algorithm: 2, // Argon2id

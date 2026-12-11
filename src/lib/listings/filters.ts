@@ -1,6 +1,6 @@
 import { LISTING_TYPES, CONDITIONS, SORT_OPTIONS } from "@/lib/constants";
 import type { SortOption } from "@/lib/constants";
-import type { ItemCondition, ListingType } from "@prisma/client";
+import type { ItemCondition, ListingType } from "@/generated/prisma/enums";
 
 export type ListingSearchFilters = {
   q: string;

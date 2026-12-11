@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
-import type { User } from "@prisma/client";
+import type { User } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { cookieSecure } from "@/lib/env";
 import { SESSION_COOKIE_NAME, SESSION_TTL_DAYS } from "./constants";

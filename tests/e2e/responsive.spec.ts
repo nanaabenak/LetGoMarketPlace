@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../src/lib/prisma-client";
 import { expectNoHorizontalOverflow } from "./helpers";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient({ url: process.env.TEST_DATABASE_URL });
 
 test.afterAll(async () => {
   await prisma.$disconnect();

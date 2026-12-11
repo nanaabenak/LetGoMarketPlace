@@ -2,12 +2,13 @@
 // Run `npx prisma migrate dev` after changing this file.
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -170,6 +171,9 @@ model Listing {
   @@index([condition])
   @@index([price])
   @@index([deletedAt])
+  // Match the existing pg_trgm indexes from the SQL migration.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_title_trgm_idx")
+  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_description_trgm_idx")
 }
 
 model ListingImage {

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import type { Prisma, ListingStatus, ListingType, ItemCondition } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
+import type { ListingStatus, ListingType, ItemCondition } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import { appConfig } from "@/config/app";
 import type { SortOption } from "@/lib/constants";

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../src/lib/prisma-client";
 import { DEMO_PASSWORD, DEMO_USERS, login } from "./helpers";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient({ url: process.env.TEST_DATABASE_URL });
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -64,7 +64,8 @@ test.describe("marketplace discovery", () => {
   });
 
   test("members can save and unsave a listing", async ({ page }) => {
-    await login(page, DEMO_USERS.alex, DEMO_PASSWORD);
+    // Alex already has these headphones saved in the seed. Use a buyer who hasn't saved them.
+    await login(page, DEMO_USERS.maria, DEMO_PASSWORD);
     const id = await listingIdByTitle(
       "Sony WH-1000XM4 Noise-Cancelling Headphones",
     );

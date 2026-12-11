@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 import { appConfig } from "@/config/app";
 import { appUrl, allowedEmailDomains, requireEmailVerification } from "@/lib/env";

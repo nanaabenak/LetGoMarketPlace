@@ -71,7 +71,7 @@ test.describe("account email delivery through the standalone server", () => {
 
   for (const driver of ["console", "smtp"] as const) {
     test(`${driver}: verify an account and reset its password`, async ({ browser }) => {
-      const database = new URL(process.env.DATABASE_URL ?? "");
+      const database = new URL(process.env.TEST_DATABASE_URL ?? "");
       expect(["127.0.0.1", "localhost", "[::1]"]).toContain(database.hostname);
       const reservation = createServer();
       const port = await listen(reservation);
@@ -83,6 +83,7 @@ test.describe("account email delivery through the standalone server", () => {
         cwd: ".next/standalone",
         env: {
           ...process.env,
+          DATABASE_URL: database.href,
           PORT: String(port), HOSTNAME: host, APP_URL: origin,
           COOKIE_SECURE: "false", REQUIRE_EMAIL_VERIFICATION: "true",
           ALLOWED_EMAIL_DOMAINS: "", STORAGE_DRIVER: "local", EMAIL_DRIVER: driver,
@@ -122,6 +123,11 @@ test.describe("account email delivery through the standalone server", () => {
 
         await register(page, { name: "Email Test", email, password });
         await expect(page).toHaveURL(/\/verify-email\?/);
+        await page.goto("/login");
+        await page.getByLabel("Email address").fill(email);
+        await page.getByLabel(/^Password/).fill(password);
+        await page.getByRole("button", { name: "Sign in" }).click();
+        await expect(page.getByText("Please verify your email address before signing in.", { exact: false })).toBeVisible();
         await page.goto(await capturedLink("/verify-email"));
         await page.getByRole("button", { name: "Verify my email" }).click();
         await expect(page).toHaveURL(/\/login\?verified=1/);
@@ -137,12 +143,12 @@ test.describe("account email delivery through the standalone server", () => {
           await resetPage.getByRole("button", { name: "Send reset link" }).click();
           const resetLink = await capturedLink("/reset-password");
           await resetPage.goto(resetLink);
-          await resetPage.getByLabel("New password", { exact: true }).fill(replacement);
+          await resetPage.getByLabel(/^New password/).fill(replacement);
           await resetPage.getByLabel("Confirm new password").fill(replacement);
           await resetPage.getByRole("button", { name: "Set new password" }).click();
           await expect(resetPage).toHaveURL(/\/login\?reset=1/);
           await resetPage.goto(resetLink);
-          await resetPage.getByLabel("New password", { exact: true }).fill(password);
+          await resetPage.getByLabel(/^New password/).fill(password);
           await resetPage.getByLabel("Confirm new password").fill(password);
           await resetPage.getByRole("button", { name: "Set new password" }).click();
           await expect(resetPage.getByText("This reset link is invalid or has expired.", { exact: false })).toBeVisible();
